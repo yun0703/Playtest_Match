@@ -296,8 +296,10 @@ function slotsHtml(t){
 }
 function cancellationHtml(t,application){if(!application||!['waiting','applied'].includes(application.status))return '';const quitting=application.status==='applied',label=quitting?'참여 포기':'신청 취소';return `<section class="cancellation-panel">${ui.cancelApplication===t.id?`<p>${quitting?'참여를 포기하면 정원이 다시 열리고 빌드와 설문 접근이 종료됩니다.':'승인 대기 중인 신청을 취소합니다.'} 모집 중이면 다시 신청할 수 있으며, 기존 버그 제보는 유지됩니다.</p><div class="actions"><button type="button" class="btn danger" data-act="confirm-cancellation" data-id="${t.id}">${label} 확정</button><button type="button" class="btn ghost" data-act="keep-application">참여 유지</button></div>`:`<button type="button" class="text-link" data-act="cancel-application" data-id="${t.id}">${label}</button>`}</section>`;}
 // Dates a tester needs: when they applied, when they started playing and when feedback is due.
+const UPLOAD_FAILED='파일을 올리지 못했습니다. 한 계정에는 파일을 100개, 합계 약 300MB까지 저장할 수 있습니다. 인터넷 연결과 사용 중인 용량을 확인해 주세요.';
 function participationDatesHtml(t,m){
-  const day=value=>{if(!value)return '';const text=String(value);return text.length>=10?text.slice(0,10):text;};
+  // Times arrive in UTC; show the Korean calendar day. Plain dates are already Korean.
+  const day=value=>{if(!value)return '';const text=String(value),time=new Date(text);return text.includes('T')&&!Number.isNaN(time.getTime())?seoulDate(time):text.slice(0,10);};
   const rows=[['신청일',day(m?.agreedAt)],['플레이 시작',m?.startedAt?day(m.startedAt):'아직 시작 전'],['피드백 마감',t.deadline?`${t.deadline} (KST 23:59)`:'']].filter(([,v])=>v);
   return `<dl class="participation-dates">${rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
 }
@@ -1173,7 +1175,7 @@ listen(document,'submit',async e=>{
     }
     ui.saving=true;const submit=f.querySelector('[type="submit"]');submit.disabled=true;
     const pending=[...ui.bugMedia],previous=clone(S);
-    try{await saveMedia(pending);}catch{ui.saving=false;submit.disabled=false;err.textContent='첨부 파일을 저장하지 못했습니다. 저장 공간을 확인해 주세요.';return;}
+    try{await saveMedia(pending);}catch{ui.saving=false;submit.disabled=false;err.textContent=cloud?UPLOAD_FAILED:'첨부 파일을 저장하지 못했습니다. 저장 공간을 확인해 주세요.';return;}
     const date=new Date().toISOString();
     const bugId=crypto.randomUUID();
     if(cloud){ui.saving=false;const before=new Set(S.bugs.map(b=>b.id));if(await remoteCommand('bug',{testId:t.id,data:{...data,attachments:pending.map(mediaMetadata)}})){const newBug=S.bugs.find(b=>!before.has(b.id));const draft=ui.feedbackDrafts[t.id];if(draft&&newBug){draft.problemChoice='reported';draft.bugIds=[...new Set([...draft.bugIds,newBug.id])];}releaseStaged(ui.bugMedia);ui.bugMedia=[];render(false);toast('버그 제보를 저장했습니다. 개발자가 확인할 수 있습니다.');}else{submit.disabled=false;await removeMedia(pending.map(m=>mediaMetadata(m).id)).catch(()=>{});}return;}
@@ -1266,7 +1268,7 @@ listen(document,'submit',async e=>{
     const oldState=clone(S),pending=ui.mediaDraft.filter(m=>m.file),oldIds=(byId(ui.edit)?.media||[]).map(m=>m.id);
     d.media=ui.mediaDraft.map(mediaMetadata);
     ui.saving=true;const submit=f.querySelector('[type="submit"]');if(submit)submit.disabled=true;
-    try{await saveMedia(pending);}catch(error){ui.saving=false;if(submit)submit.disabled=false;err.textContent='파일을 저장하지 못했습니다. 저장 공간과 브라우저 설정을 확인해 주세요.';return;}
+    try{await saveMedia(pending);}catch(error){ui.saving=false;if(submit)submit.disabled=false;err.textContent=cloud?UPLOAD_FAILED:'파일을 저장하지 못했습니다. 저장 공간과 브라우저 설정을 확인해 주세요.';return;}
     if(cloud){ui.saving=false;if(await remoteCommand('save_test',{testId:ui.edit,data:d})){const previousGameIds=new Set(oldState.tests.map(t=>t.id));ui.publishedGame=ui.edit?null:S.tests.find(t=>t.owner==='me'&&!previousGameIds.has(t.id))?.id;await clearPublishedDraft(ui.edit);clearUploads();ui.edit=null;ui.draft=null;ui.dTab='mine';render(false);top();$('#published-notice')?.focus();toast('테스트를 저장했습니다.');await removeMedia(oldIds.filter(id=>!d.media.some(m=>m.id===id))).catch(()=>{});}else{if(submit)submit.disabled=false;await removeMedia(pending.map(m=>mediaMetadata(m).id)).catch(()=>{});}return;}
     if(ui.edit){
       ui.publishedGame=null;

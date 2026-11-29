@@ -65,6 +65,8 @@ function loadGames(main) {
   return [...main.querySelectorAll('.catalog-row .row-title')].map(button=>({id:button.dataset.id,title:button.textContent}));
 }
 
+// Everything the shelf displays. A change to any of it means the cases must be redrawn.
+const keyOf=games=>JSON.stringify(games.map(g=>[g.id,g.title,g.team,g.genre,g.genres,g.customGenres,g.platform,g.minutes,g.slots,g.applicants,g.deadline,g.teaser,g.feedbackFocus,mainImage(g)?.id]));
 function daysLeft(game) {
   if(!game.deadline)return null;
   const today=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Seoul'}));
@@ -180,7 +182,8 @@ export function attachShelf(main) {
   let frame=0,last=performance.now();
   let drag=null,suppressClick=false,wheelTimer=0;
   let blobFrame=0;
-  let realIds='';
+  let shelfKey='';
+  let background=[];
   // Performance: cache the shelf's screen box, skip frames when nothing moves,
   // and stop the loop entirely while the shelf is off screen or the tab is hidden.
   let box={left:0,top:0,width:innerWidth,height:400};
@@ -283,7 +286,8 @@ export function attachShelf(main) {
 
   // ---------- Build ----------
   function build() {
-    realIds=loadGames(main).map(game=>game.id).join();
+    const shown=games[active]?.id;
+    shelfKey=keyOf(loadGames(main));
     games=withSlots(loadGames(main));
     copies=games.length?Math.max(3,Math.ceil(24/games.length)):0;
     stage.replaceChildren();
@@ -339,6 +343,9 @@ export function attachShelf(main) {
     const middle=Math.floor(copies/2)*games.length;
     let start=games.findIndex(game=>!game.placeholder&&daysLeft(game)!==null&&daysLeft(game)<=7);
     if(start<0)start=games.findIndex(game=>!game.placeholder);
+    // A refresh of the same games keeps the one the visitor was looking at.
+    const same=shown?games.findIndex(game=>game.id===shown):-1;
+    if(same>=0)start=same;
     s=T=middle+Math.max(0,start);
     active=-1;
     measure();
@@ -494,6 +501,9 @@ export function attachShelf(main) {
   viewport.addEventListener('pointerdown',event=>{if(event.target.closest('.shelf-play'))return;drag={x:event.clientX,T,moved:false};});
   const endDrag=()=>{if(drag?.moved){T=Math.round(T);wake();suppressClick=true;setTimeout(()=>{suppressClick=false;},0);}drag=null;};
   window.addEventListener('pointerup',endDrag);
+  // The browser cancels the pointer when a swipe becomes a page scroll: put the shelf back.
+  const cancelDrag=()=>{if(!drag)return;T=drag.T;drag=null;wake();};
+  window.addEventListener('pointercancel',cancelDrag);
   viewport.addEventListener('click',()=>{if(onCover&&!suppressClick)openDetail();});
   // Only sideways wheel or trackpad motion moves the shelf; vertical scrolling stays with the page.
   viewport.addEventListener('wheel',event=>{
@@ -584,6 +594,15 @@ export function attachShelf(main) {
     };
     blobFrame=requestAnimationFrame(step);
   }
+  // While the dialog is open, the rest of the page cannot be focused or read out.
+  function holdBackground() {
+    background=[...document.body.children].filter(element=>element!==detail&&!element.inert);
+    for(const element of background)element.inert=true;
+  }
+  function releaseBackground() {
+    for(const element of background)element.inert=false;
+    background=[];
+  }
   async function openDetail() {
     if(isOpen||!games.length)return;
     T=Math.round(T);
@@ -610,6 +629,7 @@ export function attachShelf(main) {
     await posterArt(game,tape);
     const rect=tape.cover.getBoundingClientRect();
     detail.hidden=false;
+    holdBackground();
     detail.style.transformOrigin=`${rect.left+rect.width/2}px ${rect.top+rect.height/2}px`;
     document.documentElement.classList.add('shelf-detail-open');
     const quick=reduced.matches;
@@ -629,6 +649,7 @@ export function attachShelf(main) {
     const finish=()=>{
       detail.getAnimations({subtree:true}).forEach(animation=>animation.cancel());
       detail.hidden=true;
+      releaseBackground();
       isOpen=false;
       wake();
       document.documentElement.classList.remove('shelf-detail-open');
@@ -648,9 +669,8 @@ export function attachShelf(main) {
     }
     const spotlight=main.querySelector('.spotlight:not(.shelf-hero)');
     if(!spotlight)return;
-    const before=realIds;
     spotlight.replaceWith(hero);
-    if(loadGames(main).map(game=>game.id).join()!==before||!tapes.length)build();
+    if(keyOf(loadGames(main))!==shelfKey||!tapes.length)build();
     workspaces?.dispose?.();
     workspaces=mosaicSection(loadGames(main),{english:english(),onBrowse:()=>{
       const heading=main.querySelector('.recruit-section h2');
@@ -685,6 +705,8 @@ export function attachShelf(main) {
     document.removeEventListener('visibilitychange',onVisibility);
     window.removeEventListener('pointermove',onMove);
     window.removeEventListener('pointerup',endDrag);
+    window.removeEventListener('pointercancel',cancelDrag);
+    releaseBackground();
     window.removeEventListener('keydown',onKey);
     window.removeEventListener('resize',resize);
     window.removeEventListener('indietest-preview-layout',layoutChanged);
