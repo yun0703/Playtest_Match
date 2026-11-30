@@ -5,7 +5,7 @@
 // Solid tiles carry live numbers from the catalogue.
 import {createMediaHydrator} from '../media-store.js';
 
-const EXAMPLE_ART=['2d-platformer','deep-sea','rhythm-lanes','pixel-puzzle','paper-tactics','3d-rover'];
+const EXAMPLE_ART=['2d-platformer','deep-sea','rhythm-lanes','pixel-puzzle','2d-watermill','3d-rover'];
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const EXPO='cubic-bezier(.16,1,.3,1)';
 
