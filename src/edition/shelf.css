@@ -516,17 +516,7 @@
 
 /* Tiles */
 :root[data-shelf] .mosaic-cell { position:relative; height:var(--mo-cell); overflow:hidden; border:1px solid var(--sh-rule); }
-:root[data-shelf] .mosaic-photo>:is(img,.shelf-art) { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; }
-:root[data-shelf] .mosaic-photo .shelf-art-1,
-:root[data-shelf] .mosaic-photo .shelf-art-2,
-:root[data-shelf] .mosaic-photo .shelf-art-3,
-:root[data-shelf] .mosaic-photo .shelf-art-4,
-:root[data-shelf] .mosaic-photo .shelf-art-5 { background-size:auto 200%; }
-:root[data-shelf] .mosaic-photo .shelf-art-1 { background-position:8% 0; }
-:root[data-shelf] .mosaic-photo .shelf-art-2 { background-position:50% 0; }
-:root[data-shelf] .mosaic-photo .shelf-art-3 { background-position:92% 0; }
-:root[data-shelf] .mosaic-photo .shelf-art-4 { background-position:8% 100%; }
-:root[data-shelf] .mosaic-photo .shelf-art-5 { background-position:50% 100%; }
+:root[data-shelf] .mosaic-photo>img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; }
 :root[data-shelf] .mosaic-tag {
   position:absolute; left:8px; bottom:8px; max-width:calc(100% - 16px);
   padding:4px 7px; background:var(--sh-sheet); color:var(--sh-ink); border:1px solid var(--sh-ink);

@@ -1,30 +1,27 @@
 // Concept 5 · Playtest mosaic
 // Replaces the tester and developer blocks: an oversized headline with both calls to
 // action on the left, and three columns of game tiles that drift up and down forever on
-// the right. Tiles show the cover images developers uploaded; games without uploads fall
-// back to their concept art. Solid tiles carry live numbers from the catalogue.
+// the right. Tiles show uploaded covers alongside illustrative gameplay images.
+// Solid tiles carry live numbers from the catalogue.
 import {createMediaHydrator} from '../media-store.js';
 
-const ART={t1:0,t2:1,t3:2,t4:3,t5:4,t6:5,t7:1,t8:0};
+const EXAMPLE_ART=['2d-platformer','deep-sea','rhythm-lanes','pixel-puzzle','paper-tactics','3d-rover'];
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const EXPO='cubic-bezier(.16,1,.3,1)';
 
 function pictures(games) {
-  const list=games.map(game=>{
+  const covers=games.flatMap(game=>{
     const cover=game.media?.find(item=>item.kind==='image'&&item.cover)||game.media?.find(item=>item.kind==='image');
-    if(cover)return {title:game.title,media:cover.id};
-    return {title:game.title,art:Object.hasOwn(ART,game.id)?'shelf-art-'+ART[game.id]:'shelf-art-default'};
+    return cover?[{title:game.title,media:cover.id}]:[];
   });
-  // Early on, when few games exist, pad the wall with the service's own game artwork.
-  for(const art of ['shelf-art-default','shelf-art-0','shelf-art-3','shelf-art-5','shelf-art-1','shelf-art-4','shelf-art-2'])
-    if(list.length<7)list.push({title:'',art});
-  return list;
+  const examples=EXAMPLE_ART.map(name=>({src:`/assets/mosaic/${name}.webp`}));
+  return [...covers,...examples].slice(0,Math.max(covers.length,8));
 }
 
 function photoTile(picture) {
   const inner=picture.media
     ?`<img data-media-id="${esc(picture.media)}" alt="">`
-    :`<span class="shelf-art ${picture.art}"></span>`;
+    :`<img src="${picture.src}" alt="" width="900" height="1200" decoding="async">`;
   return `<div class="mosaic-cell mosaic-photo">${inner}${picture.title?`<span class="mosaic-tag">${esc(picture.title)}</span>`:''}</div>`;
 }
 function solidTile(colour,stat) {
