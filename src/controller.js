@@ -24,10 +24,10 @@ const QTYPE={scale:'5점 척도',choice:'객관식',text:'주관식'};
 const REPORT_CATS=['부적절한 내용','악성 링크·파일 의심','저작권·도용 의심','홍보·스팸','기타'];
 const MAXQ=10;
 const TERMS=[
-  '테스트 빌드와 관련 자료를 다른 사람에게 공유하거나 재배포하지 않습니다.',
-  '빌드를 분석해 코드나 리소스를 추출하는 행위를 하지 않습니다.',
-  '게임의 아이디어, 화면, 구성을 다른 게임 제작이나 AI 도구에 입력해 복제하는 데 사용하지 않습니다.',
-  '위반이 확인되면 서비스 이용이 제한될 수 있음을 이해합니다.'
+  ['테스트 목적과 이용 범위','빌드, 전용 링크, 초대 코드 및 비공개 안내 자료는 해당 플레이테스트에 참여하고 개발자에게 피드백을 제출하는 범위에서만 이용합니다.'],
+  ['비공개 자료의 외부 공개 금지','개발자 또는 권리자의 사전 허락 없이 비공개 빌드나 자료를 제3자에게 전달·게시·판매·재배포하거나, 비공개 플레이 장면을 외부에 게시·방송하지 않습니다. 개발자가 지정한 설문과 버그 제보 경로에는 피드백에 필요한 자료를 제출할 수 있습니다.'],
+  ['무단 분석과 전용 금지','권리자가 허락하거나 관계 법령이 허용하는 경우를 제외하고, 빌드를 역분석하거나 코드·그래픽·음원 등 리소스를 추출하지 않습니다. 비공개 자료를 복제·변형하여 다른 프로젝트에 쓰거나 외부 AI 도구에 입력·업로드하지 않습니다.'],
+  ['위반 시 이용 제한 및 법적 조치','위반이 확인되면 운영자는 위반의 내용과 정도에 따라 해당 테스트 참여를 취소하거나 빌드 및 서비스 접근을 제한할 수 있습니다. 저작권 침해 등 관계 법령에 따른 요건을 충족하는 경우, 권리자는 침해 중지 또는 손해배상을 청구하거나 수사기관에 고소하는 등 민·형사상 법적 조치를 취할 수 있습니다.']
 ];
 const RULES=[
   '악성 코드, 개인정보 수집 등 안전을 해치는 빌드를 올리지 않습니다.',
@@ -358,7 +358,7 @@ function renderDetail(t){
       <form data-form="${guestEnabled?'guest-join':'apply'}" data-id="${t.id}" novalidate>
         ${guestEnabled?'<p class="hint">익명 참여는 이 브라우저에 저장됩니다. 설문은 한 번 제출할 수 있고, 참여 시간은 시작 후 2시간입니다.</p>':''}
         ${t.vis==='invite'?`<div class="field"><label for="ap-code">초대 코드</label><input type="text" id="ap-code" autocomplete="off" maxlength="12"><span class="hint">개발자에게 받은 코드를 입력해 주세요.</span></div>`:''}
-        <div class="terms"><p class="mono">이용 동의서</p><ol class="qs">${TERMS.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></div>
+        <div class="terms"><p class="mono">이용 동의서</p><ol class="qs">${TERMS.map(([title,body])=>`<li><strong>${esc(title)}</strong><br><span>${esc(body)}</span></li>`).join('')}</ol></div>
         <label class="check"><input type="checkbox" id="ap-agree"><span>위 내용을 읽고 동의합니다.</span></label>
         <p class="err" id="ap-err" role="alert"></p>
         <button class="btn" type="submit" ${(closed||full&&!guestEnabled)?'disabled':''}>${closed?'모집 종료':full&&!guestEnabled?'모집 마감':btn}</button>${guestEnabled?'<button class="text-link" type="button" data-act="account-login">로그인하고 참여</button>':''}</form></div>`;
