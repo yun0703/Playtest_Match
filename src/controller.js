@@ -577,7 +577,7 @@ function renderDeveloper(){
   if(ui.dTab==='bugs')return page(bugCount?mine.filter(t=>S.bugs.some(b=>b.testId===t.id)).map(t=>`<section class="panel" data-dev-bugs="${t.id}" tabindex="-1"><h2 data-no-translate>${esc(t.title)}</h2>${versionFilterHtml(t,'bugs')}<button class="btn ghost sm" type="button" data-act="export-bugs" data-id="${t.id}">버그 CSV 다운로드</button><button class="btn ghost sm" type="button" data-act="toggle-unresolved" data-id="${t.id}" aria-pressed="${ui.unresolvedBugGame===t.id}">미해결 버그만</button>${bugListHtml(t,developerBugs(t),{developer:true})}</section>`).join(''):'<p class="empty">아직 버그 제보가 없습니다.</p>');
   if(ui.dTab==='new')return page(devForm());
   const published=mine.find(t=>t.id===ui.publishedGame&&t.status==='open');
-  return page(mine.length?`${published?'<p class="notice" id="published-notice" tabindex="-1">게임을 공개했습니다. 이 목록에서 신청을 확인하고 게임을 관리할 수 있습니다.</p>':''}<div class="managed-games">${mine.map(myTestCard).join('')}</div>`:'<div class="spotlight"><p>등록한 테스트가 없습니다. 새 테스트 등록 탭에서 첫 게임을 올려 보세요.</p>'+islandArt()+'</div>');
+  return page(mine.length?`${published?'<p class="notice" id="published-notice" tabindex="-1">게임을 공개했습니다. 이 목록에서 신청을 확인하고 게임을 관리할 수 있습니다.</p>':''}<div class="managed-games">${mine.map(myTestCard).join('')}</div>`:'<p class="empty">등록한 테스트가 없습니다. 새 테스트 등록 탭에서 첫 게임을 올려 보세요.</p>');
 }
 
 /* ---------- admin ---------- */
