@@ -275,3 +275,7 @@ button.work-count:hover {background:var(--accent-soft);border-color:var(--accent
 .announcement-entry time { color:var(--ink-2); font-size:.875rem; }
 .announcement-entry h2 { margin-block:6px; overflow-wrap:anywhere; }
 .announcement-entry p { white-space:pre-wrap; overflow-wrap:anywhere; }
+.site-feedback-card { margin-block-end:16px; border-inline-start:4px solid var(--accent); }
+.site-feedback-card summary { cursor:pointer; font-weight:700; width:fit-content; }
+.site-feedback-card form { margin-block-start:16px; max-width:44rem; }
+.site-feedback-card [data-site-feedback-status]:empty { display:none; }

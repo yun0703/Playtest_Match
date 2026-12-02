@@ -2,7 +2,7 @@ import {buildVersions,filterBuild,feedbackQuestions,versionValue} from './feedba
 import {GENRES,OTHER_GENRE,gameGenreSelection,matchesGenre} from './genres.js';
 import {developerDrafts,draftRecord,draftKey} from './developer-drafts.js';
 import {surveyCsv,bugsCsv,downloadCsv} from './result-export.js';
-import {announcementContent,announcementPage} from './announcements.js';
+import {announcementContent,announcementPage,siteFeedbackList} from './announcements.js';
 import {dateAfterDays,seoulDate,deadlineTime,deadlineState,deadlineNotifications,migrateFeatures,bugValidation,validateFeedbackIssue,isLegacyBugQuestion,BUG_STATUSES,unlimitedCapacity,capacityFull,remainingCapacity,capacityValidation,maximumDeadline,deadlineValidation,recruitmentOpen} from './playtest-features.js';
 import {validateMedia,stageMedia,saveMedia,removeMedia,mediaMetadata,releaseStaged,createMediaHydrator} from './media-store.js';
 import {fileView,mediaEditor,galleryHtml,deadlineHtml,progressHtml,bugFormHtml,bugListHtml,notificationsHtml,focusHtml,problemChoiceHtml,playedBuildHtml,sharedBugOptionsHtml,duplicateBugHtml} from './feature-views.js';
@@ -153,6 +153,16 @@ function refreshAnnouncements(){
     announcementRead=null;
     if(!controller.signal.aborted)updateAnnouncements();
   });
+}
+async function loadSiteFeedback(outlet){
+  if(!outlet||(cloud&&!cloud.canAdmin))return;
+  outlet.innerHTML='<p class="empty" role="status">문의를 불러오는 중입니다.</p>';
+  try{
+    const items=cloud?await cloud.readSiteFeedback():(S.siteFeedback||[]);
+    if(outlet.isConnected&&(!cloud||cloud.canAdmin))outlet.innerHTML=siteFeedbackList(items);
+  }catch{
+    if(outlet.isConnected)outlet.innerHTML='<p class="empty">문의를 불러오지 못했습니다. <button type="button" class="text-link" data-act="retry-site-feedback">다시 시도</button></p>';
+  }
 }
 const allNotifications=()=>[...deadlineNotifications(S),...S.notifications].slice(0,100);
 function renderNotifications(){const el=$('#notification-area');if(el){const open=el.querySelector('details')?.open;el.innerHTML=notificationsHtml(allNotifications(),S,{canRefresh:!!cloud?.user});if(open)el.querySelector('details').open=true;}}
@@ -655,7 +665,8 @@ function renderAdmin(){
     <button role="tab" type="button" data-act="tab-a" data-tab="reports" aria-selected="${ui.aTab==='reports'}">신고 접수 ${rIds.length}</button>
     <button role="tab" type="button" data-act="tab-a" data-tab="appeals" aria-selected="${ui.aTab==='appeals'}">재공개 요청 ${ap.length}</button>
     <button role="tab" type="button" data-act="tab-a" data-tab="log" aria-selected="${ui.aTab==='log'}">처리 내역</button>
-    <button role="tab" type="button" data-act="tab-a" data-tab="announcements" aria-selected="${ui.aTab==='announcements'}">공지 관리</button></div>`;
+    <button role="tab" type="button" data-act="tab-a" data-tab="announcements" aria-selected="${ui.aTab==='announcements'}">공지 관리</button>
+    <button role="tab" type="button" data-act="tab-a" data-tab="site-feedback" aria-selected="${ui.aTab==='site-feedback'}">사이트 문의</button></div>`;
   let body;
   if(ui.aTab==='reports'){
     body=rIds.length?`<div class="stack">${rIds.map(id=>{
@@ -669,6 +680,8 @@ function renderAdmin(){
       ${moderationControls(t,[['restore','재공개'],['hide','숨김 유지']])}</article>`).join('')}</div>`:'<div class="empty">대기 중인 재공개 요청이 없습니다.</div>';
   }else if(ui.aTab==='announcements'){
     body=announcementPage('admin',announcements);
+  }else if(ui.aTab==='site-feedback'){
+    body='<section><h2>접수된 사이트 문의</h2><div id="site-feedback-inbox"></div></section>';
   }else{
     body=moderationHistory();
   }
@@ -737,6 +750,7 @@ function render(capture=true){
   }
   restoreDevFields();
   restoreFeedbackDraft();
+  if(p==='admin'&&ui.aTab==='site-feedback')void loadSiteFeedback($('#site-feedback-inbox'));
   mediaHydrator.hydrate($('#main'));
 }
 function nav(page,sub,saved=false){
@@ -968,6 +982,7 @@ listen(document,'click',async e=>{
   }
   if(a==='tab-d'){if(cloud&&!cloud.user){cloud.requireUser();return;}if(b.dataset.tab==='new')return startDeveloperEditor(ui.edit);if(await persistDeveloperDraft()===false)return;syncDraft();clearUploads();ui.publishedGame=null;ui.unresolvedBugGame=null;ui.dTab=b.dataset.tab;ui.edit=null;ui.draft=null;ui.devFields=null;if(ui.dTab==='drafts')await loadDeveloperDrafts();return render(false)}
   if(a==='retry-announcements'){announcements.status='loading';updateAnnouncements();return refreshAnnouncements();}
+  if(a==='retry-site-feedback')return loadSiteFeedback($('#site-feedback-inbox'));
   if(a==='tab-a'){ui.aTab=b.dataset.tab;ui.hiding=null;ui.logGame=null;if(ui.aTab==='announcements')refreshAnnouncements();return render()}
   if(a==='genre'){ui.genre=b.dataset.genre;return render()}
   if(a==='open'){
@@ -1144,6 +1159,26 @@ listen(document,'change',e=>{
 
 listen(document,'submit',async e=>{
   const f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();
+  if(f.dataset.form==='site-feedback'){
+    if(ui.saving||ui.page!=='announcements')return;
+    const status=f.querySelector('[data-site-feedback-status]');
+    const category=f.elements.category.value,message=f.elements.message.value.trim();
+    if(message.length<10||message.length>2000){status.textContent='문의 내용을 10~2,000자로 작성해 주세요.';return;}
+    const submit=f.querySelector('[type="submit"]');
+    ui.saving=true;submit.disabled=true;status.textContent='';
+    try{
+      if(cloud)await cloud.submitSiteFeedback(category,message);
+      else{
+        const previous=S.siteFeedback;
+        S.siteFeedback=[{category,message,created_at:new Date().toISOString()},...(previous||[])];
+        if(!save()){S.siteFeedback=previous;return;}
+      }
+      f.reset();status.textContent='의견이 운영자에게 전달되었습니다.';
+    }catch(error){
+      status.textContent=error.code==='PT429'?'보낼 수 있는 문의 횟수를 초과했습니다. 잠시 후 다시 시도해 주세요.':'의견을 보내지 못했습니다. 다시 시도해 주세요.';
+    }finally{ui.saving=false;submit.disabled=false;}
+    return;
+  }
   if(f.dataset.form==='publish-announcement'){
     if(ui.saving||ui.page!=='admin'||(cloud&&!cloud.canAdmin))return;
     const status=f.querySelector('[data-announcement-status]');

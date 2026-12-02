@@ -41,6 +41,8 @@ export async function createCloud(env){
   },
   async command(action,payload){if(!user)throw new Error('로그인이 필요합니다.');const identity=user.id;const result=checked(await client.rpc('pt_command',{action,payload}));if(identity!==user?.id)throw new Error('계정이 변경되었습니다. 다시 시도해 주세요.');if(typeof result?.commandError==='string')throw new Error(result.commandError);return api.adopt(result);},
   async announcements(){return checked(await client.rpc('pt_public_announcements'));},
+  async submitSiteFeedback(category,message){return checked(await client.rpc('pt_submit_site_feedback',{p_category:category,p_message:message}));},
+  async readSiteFeedback(){return checked(await client.rpc('pt_read_site_feedback'));},
   async publishAnnouncement(title,body){return checked(await client.rpc('pt_publish_announcement',{p_title:title,p_body:body}));},
   hasGuest(testId){return !!guestId(testId);},
   async guest(action,testId,payload={}){
