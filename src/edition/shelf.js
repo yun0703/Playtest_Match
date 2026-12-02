@@ -295,7 +295,10 @@ export function attachShelf(main) {
   function syncTapes(limit) {
     const length=total();
     const center=Math.round(s);
-    const radius=Math.min(Math.floor((length-1)/2),Math.ceil(limit/(dims.ws+dims.gap))+1);
+    const maxRadius=Math.floor((length-1)/2);
+    const preloadLimit=limit+2*(dims.ws+dims.gap);
+    let radius=0;
+    while(radius<maxRadius&&F(radius)<preloadLimit)radius++;
     const nearby=new Set();
     for(let offset=-radius;offset<=radius;offset++){
       const v=((center+offset)%length+length)%length;
@@ -462,7 +465,7 @@ export function attachShelf(main) {
 
     let moving=s!==T||Math.abs(targetY-tiltY)>.02||Math.abs(targetX-tiltX)>.02;
     const changed=needsFrame||s!==lastS||Math.abs(tiltX-lastTiltX)>.005||Math.abs(tiltY-lastTiltY)>.005;
-    const limit=box.width/2+1.5*dims.d;
+    const limit=box.width/2+dims.ws;
     if(changed)syncTapes(limit);
     for(const tape of tapes.values()) {
       const liftTarget=hover===tape.v&&Math.abs(relative(tape.v))>.5?1:0;
