@@ -10,11 +10,9 @@
   --sh-muted:#6d6a63;
   --sh-cobalt:#1f3fb0;
   --sh-rule:rgba(20,20,20,.9);
-  --sh-platform-default:#dedbd3;
-  --sh-platform-web:#e4d9b5;
-  --sh-platform-pc:#c4cfd8;
-  --sh-platform-mobile:#dbc2b8;
-  --sh-platform-text:#272421;
+  --sh-platform-band:#ead9a4;
+  --sh-platform-text:#141414;
+  --sh-display-font:"Inter Tight","Pretendard Variable","Pretendard",system-ui,sans-serif;
   --sh-ease:cubic-bezier(.2,.8,.2,1);
   --H:min(46vh,31vw);
 
@@ -220,7 +218,6 @@
 /* ---------- Rest of the home page in the paper palette ---------- */
 :root[data-shelf] #main[data-page=home] .recruit-section { grid-row:3; margin-top:var(--at-60); }
 :root[data-shelf] .mural-workspaces { grid-row:4; }
-:root[data-shelf] #main[data-page=home] .section-heading h2,
 :root[data-shelf] #main[data-page=home] .catalog-row:nth-of-type(n)>.row-title { font-weight:400; color:var(--sh-ink); }
 :root[data-shelf] .mural-workspace-copy h2 { font-weight:400; }
 :root[data-shelf] .mural-workspace--tester { background:var(--sh-cobalt); }
@@ -403,7 +400,12 @@
 :root[data-shelf] .bar { height:3px; background:var(--line); }
 
 /* Home catalogue */
-:root[data-shelf] #main[data-page=home] .section-heading h2 { font:400 clamp(36px,4.4vw,64px)/1.08 var(--at-serif); letter-spacing:-.025em; }
+:root[data-shelf] #main[data-page=home] .section-heading h2 {
+  font:900 clamp(36px,4.4vw,64px)/1.08 var(--sh-display-font);
+  letter-spacing:-.055em;
+  word-break:keep-all;
+  color:var(--sh-ink);
+}
 :root[data-shelf] #main[data-page=home] .section-heading h2::before {
   display:block; width:max-content; padding:5px 10px; margin-bottom:16px;
   background:var(--sh-yellow); color:var(--sh-ink); letter-spacing:.28em; font-size:12px;
@@ -483,7 +485,7 @@
 :root[data-shelf] .mosaic-copy { align-self:center; max-width:600px; position:relative; z-index:1; }
 :root[data-shelf] #main[data-page=home] .mosaic-title {
   margin:0;
-  font:900 clamp(44px,5.6vw,84px)/.98 "Inter Tight","Pretendard Variable","Pretendard",system-ui,sans-serif;
+  font:900 clamp(44px,5.6vw,84px)/.98 var(--sh-display-font);
   letter-spacing:-.055em; text-transform:uppercase; color:var(--sh-ink);
   word-break:keep-all;
 }
@@ -853,12 +855,8 @@
 :root[data-shelf][data-palette=photo] .shelf-spine>:not(.pack-spine-photo) { position:relative; z-index:1; }
 :root[data-shelf][data-palette=photo] .shelf-spine .shelf-spine-title { text-shadow:0 1px 3px rgba(0,0,0,.6); }
 :root[data-shelf][data-palette=photo] .pack-logo i { background:var(--sh-yellow); }
-:root[data-shelf][data-palette=photo] .shelf-face[data-platform] { --platform-band:var(--sh-platform-default); }
-:root[data-shelf][data-palette=photo] .shelf-face[data-platform=WEB] { --platform-band:var(--sh-platform-web); }
-:root[data-shelf][data-palette=photo] .shelf-face[data-platform=PC] { --platform-band:var(--sh-platform-pc); }
-:root[data-shelf][data-palette=photo] .shelf-face[data-platform=MOBILE] { --platform-band:var(--sh-platform-mobile); }
 :root[data-shelf][data-palette=photo] .shelf-face[data-platform] :is(.pack-band,.pack-cover-band) {
-  background:var(--platform-band);
+  background:var(--sh-platform-band);
   color:var(--sh-platform-text);
   opacity:1;
   border-bottom:0;
