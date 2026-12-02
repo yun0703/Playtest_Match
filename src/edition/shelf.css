@@ -860,7 +860,7 @@
   opacity:1;
   border-bottom:0;
 }
-:root[data-shelf][data-palette=photo] .shelf-cover[data-platform] { background:var(--sh-pack-ink); }
+:root[data-shelf][data-palette=photo] .shelf-face.shelf-cover[data-platform] { background:#fff; }
 
 /* ---------- Mosaic above the recruiting list ---------- */
 :root[data-shelf] #main[data-page=home] .mosaic { grid-row:3; margin-top:72px; }
