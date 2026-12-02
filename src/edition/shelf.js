@@ -182,7 +182,7 @@ export function attachShelf(main) {
   const fine=matchMedia('(pointer: fine)');
   let games=[];
   let copies=3;
-  let tapes=[];
+  const tapes=new Map();
   let s=0,T=0,active=-1,hover=-1;
   let mx=innerWidth/2,my=innerHeight/2,cx=mx,cy=my;
   let tiltX=0,tiltY=0,onCover=false,isOpen=false,inside=false;
@@ -292,6 +292,42 @@ export function attachShelf(main) {
   const B=r=>Math.abs(r)<1?(r+Math.sin(Math.PI*r)/Math.PI)/2:Math.sign(r)*.5;
   const F=r=>r*(dims.ws+dims.gap)+(dims.d-dims.ws+1.6*dims.gap)*B(r);
 
+  function syncTapes(limit) {
+    const length=total();
+    const center=Math.round(s);
+    const radius=Math.min(Math.floor((length-1)/2),Math.ceil(limit/(dims.ws+dims.gap))+1);
+    const nearby=new Set();
+    for(let offset=-radius;offset<=radius;offset++){
+      const v=((center+offset)%length+length)%length;
+      nearby.add(v);
+      if(tapes.has(v))continue;
+      const index=v%games.length;
+      const game=games[index];
+      const element=document.createElement('div');
+      element.className='shelf-tape';
+      const sweep=sweepStyle(v,length);
+      element.innerHTML=spineHtml(game,index,sweep)+coverHtml(game,index,sweep);
+      element.addEventListener('pointerenter',()=>{hover=v;wake();});
+      element.addEventListener('pointerleave',()=>{if(hover===v)hover=-1;wake();});
+      element.addEventListener('click',event=>{
+        if(suppressClick){suppressClick=false;return;}
+        event.stopPropagation();
+        const r=relative(v);
+        if(Math.abs(r)<.5)openDetail();
+        else{T=Math.round(T+r);wake();}
+      });
+      stage.append(element);
+      tapes.set(v,{el:element,v,index,lift:0,spine:element.firstElementChild,cover:element.lastElementChild,transform:'',shown:true,front:false});
+      void shelfMedia.hydrate(element);
+    }
+    for(const [v,tape] of tapes){
+      if(nearby.has(v))continue;
+      tape.el.remove();
+      tapes.delete(v);
+      if(hover===v)hover=-1;
+    }
+  }
+
   // ---------- Build ----------
   function build() {
     const shown=games[active]?.id;
@@ -299,27 +335,8 @@ export function attachShelf(main) {
     games=withSlots(loadGames(main));
     copies=games.length?Math.max(3,Math.ceil(24/games.length)):0;
     stage.replaceChildren();
-    tapes=[];
-    for(let copy=0;copy<copies;copy++) {
-      games.forEach((game,index)=>{
-        const tape=document.createElement('div');
-        tape.className='shelf-tape';
-        const sweep=sweepStyle(copy*games.length+index,copies*games.length);
-        tape.innerHTML=spineHtml(game,index,sweep)+coverHtml(game,index,sweep);
-        const v=copy*games.length+index;
-        tape.addEventListener('pointerenter',()=>{hover=v;wake();});
-        tape.addEventListener('pointerleave',()=>{if(hover===v)hover=-1;wake();});
-        tape.addEventListener('click',event=>{
-          if(suppressClick){suppressClick=false;return;}
-          event.stopPropagation();
-          const r=relative(v);
-          if(Math.abs(r)<.5)openDetail();
-          else {T=Math.round(T+r);wake();}
-        });
-        stage.append(tape);
-        tapes.push({el:tape,v,index,lift:0,spine:tape.firstElementChild,cover:tape.lastElementChild,transform:'',shown:true,front:false});
-      });
-    }
+    tapes.clear();
+    hover=-1;
     const present=new Set(games.filter(game=>!game.placeholder).map(tabOf));
     tabs.querySelectorAll('button').forEach(button=>button.remove());
     for(const genre of [english()?'All':'전체',...MAIN_GENRES.filter(genre=>present.has(genre)),OTHER_GENRE]) {
@@ -333,7 +350,6 @@ export function attachShelf(main) {
       button.addEventListener('click',()=>{if(!empty)jumpToGenre(genre);});
       tabs.append(button);
     }
-    void shelfMedia.hydrate(stage);
     // No recruiting games yet: keep the hero, show an empty shelf that invites the first upload.
     hero.classList.toggle('is-empty',!games.length);
     hero.classList.toggle('has-slots',games.some(game=>game.placeholder));
@@ -447,7 +463,8 @@ export function attachShelf(main) {
     let moving=s!==T||Math.abs(targetY-tiltY)>.02||Math.abs(targetX-tiltX)>.02;
     const changed=needsFrame||s!==lastS||Math.abs(tiltX-lastTiltX)>.005||Math.abs(tiltY-lastTiltY)>.005;
     const limit=box.width/2+1.5*dims.d;
-    for(const tape of tapes) {
+    if(changed)syncTapes(limit);
+    for(const tape of tapes.values()) {
       const liftTarget=hover===tape.v&&Math.abs(relative(tape.v))>.5?1:0;
       if(tape.lift!==liftTarget) {
         tape.lift+=(liftTarget-tape.lift)*(reduced.matches?1:1-Math.exp(-12*dt));
@@ -544,7 +561,7 @@ export function attachShelf(main) {
   // ---------- Open / close ----------
   function activeTape() {
     let best=null,distance=Infinity;
-    for(const tape of tapes){const r=Math.abs(relative(tape.v));if(r<distance){distance=r;best=tape;}}
+    for(const tape of tapes.values()){const r=Math.abs(relative(tape.v));if(r<distance){distance=r;best=tape;}}
     return best;
   }
   function insetFrom(rect) {
@@ -676,7 +693,7 @@ export function attachShelf(main) {
     const spotlight=main.querySelector('.spotlight:not(.shelf-hero)');
     if(!spotlight)return;
     spotlight.replaceWith(hero);
-    if(keyOf(loadGames(main))!==shelfKey||!tapes.length)build();
+    if(keyOf(loadGames(main))!==shelfKey||!games.length)build();
     workspaces?.dispose?.();
     workspaces=mosaicSection(loadGames(main),{english:english(),onBrowse:()=>{
       const heading=main.querySelector('.recruit-section h2');

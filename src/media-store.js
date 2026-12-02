@@ -29,16 +29,29 @@ export function mediaMetadata(item){return {id:remoteMedia?remoteMedia.pathFor(i
 export function stageMedia(files){return files.map(file=>({id:crypto.randomUUID(),name:file.name,kind:file.type.startsWith('image/')?'image':'video',type:file.type,size:file.size,file,url:URL.createObjectURL(file)}));}
 export function releaseStaged(items){for(const item of items)if(item.url)URL.revokeObjectURL(item.url);}
 export function createMediaHydrator(){
- const urls=new Map();let disposed=false;
+ const urls=new Map();let disposed=false,observer;
  async function urlFor(id){if(!urls.has(id))urls.set(id,(remoteMedia?remoteMedia.getMedia(id).then(blob=>({blob})):transaction('readonly',store=>store.get(id))).then(record=>{if(!record?.blob)return null;const url=URL.createObjectURL(record.blob);if(disposed){URL.revokeObjectURL(url);return null;}return url;}).catch(()=>null));return urls.get(id);}
+ async function hydrateElement(element){
+  if(element.getAttribute('src'))return;
+  const url=await urlFor(element.dataset.mediaId);
+  if(disposed||!element.isConnected)return;
+  if(url)element.src=url;else {element.hidden=true;const note=element.parentElement.querySelector('.media-unavailable');if(note)note.hidden=false;}
+ }
  async function hydrate(root){
   if(!root?.querySelectorAll)return;
-  await Promise.all([...root.querySelectorAll('[data-media-id]')].map(async element=>{
-   if(element.getAttribute('src'))return;
-   const url=await urlFor(element.dataset.mediaId);
-   if(disposed||!element.isConnected)return;
-   if(url)element.src=url;else {element.hidden=true;const note=element.parentElement.querySelector('.media-unavailable');if(note)note.hidden=false;}
-  }));
+  await Promise.all([...root.querySelectorAll('[data-media-id]')].map(hydrateElement));
  }
- return {hydrate,dispose(){disposed=true;for(const promise of urls.values())Promise.resolve(promise).then(url=>{if(url)URL.revokeObjectURL(url);});urls.clear();}};
+ function observe(root){
+  if(typeof IntersectionObserver!=='function'){void hydrate(root);return;}
+  observer?.disconnect();
+  observer=new IntersectionObserver((entries,current)=>{
+   for(const entry of entries){
+    if(!entry.isIntersecting)continue;
+    current.unobserve(entry.target);
+    void hydrateElement(entry.target);
+   }
+  },{rootMargin:'200px'});
+  root?.querySelectorAll('[data-media-id]:not([src])').forEach(element=>observer.observe(element));
+ }
+ return {hydrate,observe,dispose(){disposed=true;observer?.disconnect();for(const promise of urls.values())Promise.resolve(promise).then(url=>{if(url)URL.revokeObjectURL(url);});urls.clear();}};
 }

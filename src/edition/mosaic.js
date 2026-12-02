@@ -66,7 +66,7 @@ export function mosaicSection(games,{english=false,onBrowse}={}) {
   section.querySelector('[data-mosaic-browse]').addEventListener('click',()=>onBrowse?.());
 
   const media=createMediaHydrator();
-  void media.hydrate(section);
+  media.observe(section);
 
   // Entrance once, then keep the columns paused while the section is off screen.
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;

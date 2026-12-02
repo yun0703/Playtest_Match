@@ -751,7 +751,8 @@ function render(capture=true){
   restoreDevFields();
   restoreFeedbackDraft();
   if(p==='admin'&&ui.aTab==='site-feedback')void loadSiteFeedback($('#site-feedback-inbox'));
-  mediaHydrator.hydrate($('#main'));
+  if(p==='home')mediaHydrator.observe($('#main'));
+  else mediaHydrator.hydrate($('#main'));
 }
 function nav(page,sub,saved=false){
   if(!saved&&$('[data-form="dev"]')){void persistDeveloperDraft().then(ok=>{if(ok!==false)nav(page,sub,true);});return;}
