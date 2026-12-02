@@ -128,7 +128,7 @@ function spineHtml(game,index,sweep='') {
   return `<div class="shelf-face shelf-spine pack-colour" style="${caseStyle(index)}${sweep}${genreStyle(game)}">
     ${spinePhoto(game)}
     <span class="pack-band"><b>${esc(p.label)}</b></span>
-    <span class="shelf-spine-title" style="--len:${Math.max(5,[...String(game.title)].length)}">${esc(game.title)}</span>
+    <span class="shelf-spine-title" title="${esc(game.title)}">${esc(game.title)}</span>
     <span class="pack-logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
   </div>`;
 }

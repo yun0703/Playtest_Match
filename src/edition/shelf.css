@@ -98,7 +98,7 @@
 :root[data-shelf] .shelf-spine-title {
   flex:1; min-height:0; overflow:hidden;
   writing-mode:vertical-rl; text-orientation:mixed;
-  font:700 min(calc(var(--ws) * .34),calc(var(--Hpx) * .5 / var(--len)))/1 var(--at-serif); letter-spacing:.02em; white-space:nowrap;
+  font:700 calc(var(--ws) * .34)/1 var(--at-serif); letter-spacing:.02em; white-space:nowrap;
 }
 :root[data-shelf] .shelf-spine-team { writing-mode:vertical-rl; font:600 calc(var(--ws) * .16)/1 var(--at-sans); letter-spacing:.12em; opacity:.85; max-height:28%; overflow:hidden; white-space:nowrap; }
 :root[data-shelf] .shelf-spine-badge { font:700 calc(var(--ws) * .15)/1 var(--at-sans); letter-spacing:.06em; border:1px solid currentColor; padding:3px 3px; writing-mode:vertical-rl; }
@@ -594,9 +594,10 @@
 :root[data-shelf] .pack-band b { writing-mode:vertical-rl; transform:rotate(180deg); font:800 calc(var(--ws) * .3)/1 var(--at-sans); letter-spacing:.08em; }
 :root[data-shelf] .shelf-spine .shelf-spine-title {
   flex:1; min-height:0; overflow:hidden; writing-mode:vertical-rl; text-orientation:mixed; white-space:nowrap;
-  font:800 min(calc(var(--ws) * .46),calc(var(--Hpx) * .52 / var(--len)))/1 "Inter Tight","Pretendard Variable","Pretendard",system-ui,sans-serif;
+  font:800 clamp(15px,calc(var(--ws) * .48),28px)/1 "Inter Tight","Pretendard Variable","Pretendard",system-ui,sans-serif;
   letter-spacing:-.01em; padding-block:.15em;
 }
+:root[data-shelf] .shelf-spine.pack-colour .shelf-spine-title { text-overflow:ellipsis; }
 :root[data-shelf] .pack-logo { display:grid; grid-template-columns:1fr 1fr; gap:2px; width:calc(var(--ws) * .42); aspect-ratio:1; }
 :root[data-shelf] .pack-logo i { background:var(--sh-yellow); border-radius:1.5px !important; }
 :root[data-shelf] .pack-rating {
@@ -744,8 +745,6 @@
   font-family:"Gowun Batang","Nanum Myeongjo",serif; font-weight:700; letter-spacing:.02em;
   -webkit-font-smoothing:antialiased;
 }
-:root[data-shelf][data-spinefont=song] .shelf-spine .shelf-spine-title,
-:root[data-shelf][data-spinefont=gowun] .shelf-spine .shelf-spine-title { font-size:min(calc(var(--ws) * .5),calc(var(--Hpx) * .56 / var(--len))); }
 
 /* ---------- Open cursor: frosted lens, turning caption, arrow ---------- */
 :root[data-shelf] .shelf-cursor-label { inset:-21px; display:grid; place-items:center; color:var(--sh-ink); }
