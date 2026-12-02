@@ -3,7 +3,7 @@
 // in 3D so its cover faces the viewer. Opening the cover grows a sheet of paper into a
 // detail view whose artwork bleeds in like ink. Driven by one requestAnimationFrame loop
 // plus the Web Animations API. Reveals are masks, clips and scales, never opacity fades.
-import {recruitmentOpen} from '../playtest-features.js';
+import {dateAfterDays,recruitmentOpen} from '../playtest-features.js';
 import {mosaicSection} from './mosaic.js';
 import {createMediaHydrator} from '../media-store.js';
 import {GENRES,OTHER_GENRE} from '../genres.js';
@@ -72,6 +72,14 @@ function daysLeft(game) {
   const today=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Seoul'}));
   today.setHours(0,0,0,0);
   return Math.round((new Date(game.deadline+'T00:00:00')-today)/86400000);
+}
+export function initialShelfIndex(games,now=new Date(),random=Math.random) {
+  const eligible=games.flatMap((game,index)=>
+    !game.placeholder&&recruitmentOpen(game,now.getTime())?[index]:[]);
+  const cutoff=dateAfterDays(7,now);
+  const closingSoon=eligible.filter(index=>games[index].deadline<=cutoff);
+  const candidates=closingSoon.length?closingSoon:eligible;
+  return candidates[Math.floor(random()*candidates.length)]??-1;
 }
 // One solid colour per genre for the top band of each case, [background, text].
 const GENRE_COLOURS={
@@ -341,11 +349,9 @@ export function attachShelf(main) {
       viewport.append(empty);
     }
     const middle=Math.floor(copies/2)*games.length;
-    let start=games.findIndex(game=>!game.placeholder&&daysLeft(game)!==null&&daysLeft(game)<=7);
-    if(start<0)start=games.findIndex(game=>!game.placeholder);
-    // A refresh of the same games keeps the one the visitor was looking at.
+    // Keep the visitor's selection when the shelf is redrawn.
     const same=shown?games.findIndex(game=>game.id===shown):-1;
-    if(same>=0)start=same;
+    const start=same>=0?same:initialShelfIndex(games);
     s=T=middle+Math.max(0,start);
     active=-1;
     measure();

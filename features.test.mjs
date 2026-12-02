@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {deadlineTime,deadlineState,deadlineNotifications,dateAfterDays,seoulDate,participationStep,bugValidation,migrateFeatures,capacityFull,remainingCapacity,capacityValidation,maximumDeadline,deadlineValidation,recruitmentOpen} from './src/playtest-features.js';
 import {validateMedia,IMAGE_LIMIT,VIDEO_LIMIT} from './src/media-store.js';
+import {initialShelfIndex} from './src/edition/shelf.js';
 const due=deadlineTime('2026-11-16');
 assert.equal(maximumDeadline('2026-11-21'),'2027-01-21');
 assert.equal(maximumDeadline('2026-12-31'),'2027-02-28');
@@ -17,6 +18,21 @@ assert.equal(recruitmentOpen({status:'open',deadline:'2026-11-16'},due),true);
 assert.equal(recruitmentOpen({status:'open',deadline:'2026-11-16'},due+1),false);
 assert.equal(recruitmentOpen({status:'open',deadline:''},due),false);
 assert.equal(recruitmentOpen({status:'closed',deadline:'2026-11-16'},due),false);
+const shelfNow=new Date('2026-12-02T00:05:00+09:00');
+const shelfGames=[
+ {placeholder:true,status:'open',deadline:'2026-12-02'},
+ {status:'closed',deadline:'2026-12-04'},
+ {status:'open',deadline:'2026-12-01'},
+ {status:'open',deadline:'2026-12-10'},
+ {status:'open',deadline:'2026-12-02'},
+ {status:'open',deadline:'2026-12-09'},
+ {status:'open',deadline:'2026-12-15'}
+];
+assert.equal(initialShelfIndex(shelfGames,shelfNow,()=>0),4);
+assert.equal(initialShelfIndex(shelfGames,shelfNow,()=>0.99),5);
+assert.equal(initialShelfIndex(shelfGames.slice(0,4).concat(shelfGames[6]),shelfNow,()=>0),3);
+assert.equal(initialShelfIndex(shelfGames.slice(0,4).concat(shelfGames[6]),shelfNow,()=>0.99),4);
+assert.equal(initialShelfIndex(shelfGames.slice(0,3),shelfNow,()=>0),-1);
 assert.equal(capacityValidation(1,''),'');
 assert.equal(capacityValidation(50,''),'');
 for(const slots of [0,-1,1.5,51,NaN,Infinity,undefined,'1'])assert.ok(capacityValidation(slots,''));
