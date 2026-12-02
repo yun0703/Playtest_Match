@@ -1095,8 +1095,8 @@
 :root[data-shelf] .shelf-empty-row { position:absolute; inset:40px 0; display:flex; justify-content:center; gap:calc(var(--Hpx) * .022); overflow:hidden; }
 :root[data-shelf] .shelf-empty-row span {
   flex:none; width:var(--ws); height:100%;
-  border:1px dashed var(--line); border-radius:5px !important;
-  background:linear-gradient(180deg,var(--at-paper-2) 0 16%,transparent 16%);
+  border:1px dashed var(--slot-border); border-radius:5px !important;
+  background:linear-gradient(180deg,var(--slot-band) 0 16%,var(--slot-paper) 16%);
   opacity:calc(1 - (var(--i) - 6.5) * (var(--i) - 6.5) / 60);
 }
 :root[data-shelf] .shelf-empty-card {
@@ -1188,60 +1188,37 @@
 :root[data-shelf] #main[data-page=developer] #f-how { min-height:220px; line-height:1.6; padding:14px 16px !important; resize:vertical; }
 
 /* ---------- Open slots on a sparse shelf ---------- */
-:root[data-shelf] .shelf-spine.pack-slot {
-  background:repeating-linear-gradient(135deg,var(--sh-paper) 0 8px,var(--at-paper-2) 8px 9px) !important;
-  border:1px dashed var(--sh-muted) !important; color:var(--sh-muted);
-  justify-content:flex-start; padding-top:calc(var(--ws) * .4); gap:calc(var(--Hpx) * .03);
+:root[data-shelf] .shelf-hero {
+  --slot-paper:#fff6d7;
+  --slot-band:#ffedb4;
+  --slot-border:#cbb46c;
+  --slot-ink:#695319;
 }
-:root[data-shelf] .shelf-spine.pack-slot .shelf-spine-title { font:600 calc(var(--ws) * .3)/1 var(--at-sans) !important; letter-spacing:.12em; color:var(--sh-muted); }
-:root[data-shelf] .pack-slot-plus { display:grid; place-items:center; width:calc(var(--ws) * .62); aspect-ratio:1; border:1px solid currentColor; border-radius:50% !important; font:400 calc(var(--ws) * .4)/1 var(--at-sans); }
-:root[data-shelf] .shelf-spine.pack-slot::before,
-:root[data-shelf] .shelf-cover.pack-slot::before { content:none; }
-:root[data-shelf] .shelf-cover.pack-slot { background:var(--sh-paper) !important; border:1px dashed var(--sh-ink) !important; padding:0; display:grid; }
-:root[data-shelf] .pack-slot-inner { display:grid; place-content:center; justify-items:center; gap:14px; padding:24px; text-align:center; color:var(--sh-ink); }
-:root[data-shelf] .pack-slot-inner .pack-slot-plus { width:64px; font-size:32px; border-width:1.5px; }
-:root[data-shelf] .pack-slot-inner strong { font:800 calc(var(--d) * .09)/1.2 "Pretendard Variable","Pretendard",system-ui,sans-serif; letter-spacing:-.03em; word-break:keep-all; }
-:root[data-shelf] .pack-slot-inner span:last-child { padding:8px 14px; background:var(--sh-yellow); color:#141414; font:600 13px/1 var(--at-sans); }
-:root[data-shelf] .shelf-cover.pack-slot .pack-slot-inner { height:100%; align-content:center; }
-:root[data-shelf] .pack-slot-plus { border-radius:50% !important; }
-:root[data-shelf] .shelf-spine.pack-slot .pack-slot-plus,
-:root[data-shelf] .pack-slot-inner .pack-slot-plus { border-radius:50% !important; }
-
-/* ---------- Genre-colour open slots ---------- */
 :root[data-shelf] .shelf-spine.pack-slot {
-  background:linear-gradient(90deg,rgba(0,0,0,.1),rgba(255,255,255,.2) 30%,rgba(255,255,255,0) 60%,rgba(0,0,0,.08)),var(--slot) !important;
-  border:0 !important; color:var(--slot-ink); justify-content:flex-start; padding:0 0 calc(var(--ws) * .3); gap:calc(var(--Hpx) * .02);
+  background:
+    linear-gradient(90deg,rgba(0,0,0,.08),rgba(255,255,255,.35) 30%,rgba(255,255,255,0) 60%,rgba(0,0,0,.07)),
+    var(--slot-paper) !important;
+  border:1px dashed var(--slot-border) !important;
+  color:var(--slot-ink);
+  justify-content:flex-start; padding:0 0 calc(var(--ws) * .3); gap:calc(var(--Hpx) * .02);
+  box-shadow:inset 1px 0 0 rgba(255,255,255,.5),inset -1px 0 0 rgba(0,0,0,.06) !important;
 }
-:root[data-shelf] .shelf-spine.pack-slot .pack-band { background:rgba(0,0,0,.18) !important; color:var(--slot-ink); }
+:root[data-shelf] .shelf-spine.pack-slot .pack-band { background:var(--slot-band) !important; color:var(--slot-ink) !important; border-bottom:1px dashed var(--slot-border); }
 :root[data-shelf] .shelf-spine.pack-slot .shelf-spine-title {
   font-family:"Song Myung","Nanum Myeongjo",serif !important; font-weight:400 !important; letter-spacing:.04em !important;
   font-size:min(calc(var(--ws) * .5),calc(var(--Hpx) * .5 / var(--len))) !important; color:var(--slot-ink) !important;
 }
-:root[data-shelf] .shelf-spine.pack-slot .pack-slot-plus { margin-top:auto; width:calc(var(--ws) * .5); border-color:currentColor; opacity:.85; }
-:root[data-shelf] .shelf-cover.pack-slot { background:var(--sh-paper) !important; border:0 !important; padding:calc(var(--d) * .035); grid-template-rows:auto 1fr; }
-:root[data-shelf] .shelf-cover.pack-slot .pack-cover-band { background:var(--slot) !important; color:var(--slot-ink) !important; }
-:root[data-shelf] .shelf-cover.pack-slot .pack-slot-inner { border:1px dashed var(--slot); border-top:0; }
-:root[data-shelf] .shelf-cover.pack-slot .pack-slot-plus { color:var(--slot); }
-
-/* Genre slots read as empty: a faint wash of the jewel colour so uploaded games stand out. */
-:root[data-shelf] .shelf-spine.pack-slot {
-  background:color-mix(in srgb,var(--slot) 16%,var(--sh-paper)) !important;
-  border:1px dashed color-mix(in srgb,var(--slot) 55%,transparent) !important;
-  color:var(--slot) !important;
-}
-:root[data-shelf] .shelf-spine.pack-slot .pack-band { background:color-mix(in srgb,var(--slot) 22%,transparent) !important; color:var(--slot) !important; border-bottom:1px dashed color-mix(in srgb,var(--slot) 45%,transparent); }
-:root[data-shelf] .shelf-spine.pack-slot .shelf-spine-title { color:color-mix(in srgb,var(--slot) 85%,var(--sh-ink)) !important; opacity:.8; }
-:root[data-shelf] .shelf-spine.pack-slot .pack-slot-plus { color:var(--slot); opacity:.7; }
-:root[data-shelf] .shelf-cover.pack-slot .pack-cover-band { background:color-mix(in srgb,var(--slot) 22%,var(--sh-paper)) !important; color:var(--slot) !important; }
-:root[data-shelf] .shelf-cover.pack-slot .pack-slot-inner { border-color:color-mix(in srgb,var(--slot) 50%,transparent); }
+:root[data-shelf] .pack-slot-plus { display:grid; place-items:center; width:calc(var(--ws) * .62); aspect-ratio:1; border:1px solid currentColor; border-radius:50% !important; font:400 calc(var(--ws) * .4)/1 var(--at-sans); }
+:root[data-shelf] .shelf-spine.pack-slot .pack-slot-plus { margin-top:auto; width:calc(var(--ws) * .5); }
+:root[data-shelf] .shelf-cover.pack-slot { background:var(--slot-paper) !important; border:0 !important; padding:calc(var(--d) * .035); grid-template-rows:auto 1fr; }
+:root[data-shelf] .shelf-cover.pack-slot .pack-cover-band { background:var(--slot-band) !important; color:var(--slot-ink) !important; }
+:root[data-shelf] .pack-slot-inner { display:grid; place-content:center; justify-items:center; gap:14px; padding:24px; text-align:center; color:var(--slot-ink); }
+:root[data-shelf] .pack-slot-inner .pack-slot-plus { width:64px; font-size:32px; border-width:1.5px; }
+:root[data-shelf] .pack-slot-inner strong { font:800 calc(var(--d) * .09)/1.2 "Pretendard Variable","Pretendard",system-ui,sans-serif; letter-spacing:-.03em; word-break:keep-all; }
+:root[data-shelf] .pack-slot-inner span:last-child { padding:8px 14px; background:var(--slot-band); color:var(--slot-ink); font:600 13px/1 var(--at-sans); }
+:root[data-shelf] .shelf-cover.pack-slot .pack-slot-inner { height:100%; align-content:center; border:1px dashed var(--slot-border); border-top:0; }
 
 /* Empty cases get the same plastic shading and sleeve reflection as real ones. */
-:root[data-shelf] .shelf-spine.pack-slot {
-  background:
-    linear-gradient(90deg,rgba(0,0,0,.08),rgba(255,255,255,.35) 30%,rgba(255,255,255,0) 60%,rgba(0,0,0,.07)),
-    color-mix(in srgb,var(--slot) 16%,var(--sh-paper)) !important;
-  box-shadow:inset 1px 0 0 rgba(255,255,255,.5),inset -1px 0 0 rgba(0,0,0,.06) !important;
-}
 :root[data-shelf] .shelf-spine.pack-slot::before,
 :root[data-shelf] .shelf-cover.pack-slot::before {
   content:""; position:absolute; inset:0; z-index:2; pointer-events:none;
