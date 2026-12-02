@@ -259,3 +259,19 @@ button.work-count:hover {background:var(--accent-soft);border-color:var(--accent
 .survey-goal-guide {margin:8px 0 16px;padding:12px 14px;border-left:3px solid var(--button);background:var(--surface-2);border-radius:0 10px 10px 0}
 .survey-goal-guide p {margin-top:5px}
 .survey-goal-guide .btn {margin-top:9px}
+.announcement-banner {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:baseline;
+  gap:4px 12px;
+  border:1px solid var(--line);
+  border-inline-start:4px solid var(--accent);
+  padding:10px 16px;
+  margin-block:12px;
+  background:var(--surface);
+  overflow-wrap:anywhere;
+}
+.announcement-banner a { text-decoration:underline; text-underline-offset:.2em; }
+.announcement-entry time { color:var(--ink-2); font-size:.875rem; }
+.announcement-entry h2 { margin-block:6px; overflow-wrap:anywhere; }
+.announcement-entry p { white-space:pre-wrap; overflow-wrap:anywhere; }

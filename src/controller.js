@@ -2,6 +2,7 @@ import {buildVersions,filterBuild,feedbackQuestions,versionValue} from './feedba
 import {GENRES,OTHER_GENRE,gameGenreSelection,matchesGenre} from './genres.js';
 import {developerDrafts,draftRecord,draftKey} from './developer-drafts.js';
 import {surveyCsv,bugsCsv,downloadCsv} from './result-export.js';
+import {announcementContent,announcementPage} from './announcements.js';
 import {dateAfterDays,seoulDate,deadlineTime,deadlineState,deadlineNotifications,migrateFeatures,bugValidation,validateFeedbackIssue,isLegacyBugQuestion,BUG_STATUSES,unlimitedCapacity,capacityFull,remainingCapacity,capacityValidation,maximumDeadline,deadlineValidation,recruitmentOpen} from './playtest-features.js';
 import {validateMedia,stageMedia,saveMedia,removeMedia,mediaMetadata,releaseStaged,createMediaHydrator} from './media-store.js';
 import {fileView,mediaEditor,galleryHtml,deadlineHtml,progressHtml,bugFormHtml,bugListHtml,notificationsHtml,focusHtml,problemChoiceHtml,playedBuildHtml,sharedBugOptionsHtml,duplicateBugHtml} from './feature-views.js';
@@ -12,8 +13,8 @@ const listen=(target,type,handler)=>target.addEventListener(type,handler,{signal
 const KEY='playtest-match-project-v1';
 
 const PLATFORMS=['WebGL','Windows','Android'];
-const PAGES=['home','tester','developer','admin','guide'];
-const MENU=[['home','홈'],['tester','테스터'],['developer','개발자'],['admin','운영자']];
+const PAGES=['home','tester','developer','admin','guide','announcements'];
+const MENU=[['home','홈'],['tester','테스터'],['developer','개발자'],['announcements','공지사항'],['admin','운영자']];
 const TSTATUS={open:'모집 중',closed:'모집 종료',hidden:'숨김',appeal:'재공개 검토 중'};
 const TBADGE={open:'approved',closed:'vis',hidden:'rejected',appeal:'pending'};
 const VIS={public:'공개',approval:'승인제',invite:'초대 전용'};
@@ -131,6 +132,28 @@ function safeUrl(value){
 }
 const byId=id=>S.tests.find(t=>t.id===id);
 const today=()=>seoulDate();
+const announcements={notices:cloud?[]:(S.announcements||[]),status:cloud?'loading':'ready'};
+let announcementRead;
+let announcementRevision=0;
+function updateAnnouncements(){
+  document.querySelectorAll('[data-announcement-outlet]').forEach(outlet=>{
+    outlet.innerHTML=announcementContent(outlet.dataset.announcementOutlet,announcements);
+  });
+}
+function refreshAnnouncements(){
+  if(!cloud?.announcements||announcementRead)return;
+  const revision=announcementRevision;
+  announcementRead=cloud.announcements().then(notices=>{
+    if(revision!==announcementRevision)return;
+    announcements.notices=notices;
+    announcements.status='ready';
+  }).catch(()=>{
+    if(revision===announcementRevision&&!announcements.notices.length)announcements.status='error';
+  }).finally(()=>{
+    announcementRead=null;
+    if(!controller.signal.aborted)updateAnnouncements();
+  });
+}
 const allNotifications=()=>[...deadlineNotifications(S),...S.notifications].slice(0,100);
 function renderNotifications(){const el=$('#notification-area');if(el){const open=el.querySelector('details')?.open;el.innerHTML=notificationsHtml(allNotifications(),S,{canRefresh:!!cloud?.user});if(open)el.querySelector('details').open=true;}}
 function clearUploads(){releaseStaged((ui.mediaDraft||[]).filter(x=>x.file));releaseStaged(ui.bugMedia);ui.mediaDraft=null;ui.bugMedia=[];}
@@ -631,7 +654,8 @@ function renderAdmin(){
   const tabs=`<div class="tabs" role="tablist">
     <button role="tab" type="button" data-act="tab-a" data-tab="reports" aria-selected="${ui.aTab==='reports'}">신고 접수 ${rIds.length}</button>
     <button role="tab" type="button" data-act="tab-a" data-tab="appeals" aria-selected="${ui.aTab==='appeals'}">재공개 요청 ${ap.length}</button>
-    <button role="tab" type="button" data-act="tab-a" data-tab="log" aria-selected="${ui.aTab==='log'}">처리 내역</button></div>`;
+    <button role="tab" type="button" data-act="tab-a" data-tab="log" aria-selected="${ui.aTab==='log'}">처리 내역</button>
+    <button role="tab" type="button" data-act="tab-a" data-tab="announcements" aria-selected="${ui.aTab==='announcements'}">공지 관리</button></div>`;
   let body;
   if(ui.aTab==='reports'){
     body=rIds.length?`<div class="stack">${rIds.map(id=>{
@@ -643,10 +667,12 @@ function renderAdmin(){
   }else if(ui.aTab==='appeals'){
     body=ap.length?`<div class="stack">${ap.map(t=>`<article class="panel">${testInfo(t)}<p class="reason">이전 숨김 사유: ${esc(t.reason||'')}</p>
       ${moderationControls(t,[['restore','재공개'],['hide','숨김 유지']])}</article>`).join('')}</div>`:'<div class="empty">대기 중인 재공개 요청이 없습니다.</div>';
+  }else if(ui.aTab==='announcements'){
+    body=announcementPage('admin',announcements);
   }else{
     body=moderationHistory();
   }
-  return `<div class="head"><h2>운영자</h2></div><p class="notice">테스트는 등록 즉시 공개되며, 운영자는 접수된 신고와 재공개 요청만 처리합니다.</p>${tabs}${body}`;
+  return `<div class="head"><h2>운영자</h2></div>${tabs}${body}`;
 }
 
 /* ---------- render & events ---------- */
@@ -699,7 +725,7 @@ function render(capture=true){
   renderMenu();
   const p=ui.page;
   $('#main').dataset.page=p;
-  $('#main').innerHTML=p==='home'?renderHome():p==='tester'?renderTester():p==='developer'?renderDeveloper():p==='guide'?renderGuide():(!cloud||cloud.canAdmin)?renderAdmin():'<p class="notice">운영자 권한이 필요합니다.</p>';
+  $('#main').innerHTML=p==='home'?announcementPage('home',announcements)+renderHome():p==='tester'?renderTester():p==='developer'?renderDeveloper():p==='guide'?renderGuide():p==='announcements'?announcementPage('public',announcements):(!cloud||cloud.canAdmin)?renderAdmin():'<p class="notice">운영자 권한이 필요합니다.</p>';
   for(const game of document.querySelectorAll?.('.managed-entry')||[]){
     const sections=expanded.get(game.dataset.game);
     if(!expanded.has(game.dataset.game)&&ui.publishedGame===game.dataset.game)game.open=true;
@@ -728,6 +754,7 @@ function nav(page,sub,saved=false){
   if(ui.page==='tester')ui.tTab=sub||'mine';
   if(ui.page==='developer')ui.dTab=sub==='new'?'mine':sub||'mine';
   if(ui.page==='admin')ui.aTab=sub||'reports';
+  if(ui.page==='announcements')refreshAnnouncements();
   try{if(location.hash!=='#'+ui.page)location.hash=ui.page}catch(e){}
   render(false);window.scrollTo(0,0);if(ui.page==='guide')$('#guide-title')?.focus();if(ui.page==='developer'&&sub==='new')void startDeveloperEditor();
 }
@@ -940,7 +967,8 @@ listen(document,'click',async e=>{
     return;
   }
   if(a==='tab-d'){if(cloud&&!cloud.user){cloud.requireUser();return;}if(b.dataset.tab==='new')return startDeveloperEditor(ui.edit);if(await persistDeveloperDraft()===false)return;syncDraft();clearUploads();ui.publishedGame=null;ui.unresolvedBugGame=null;ui.dTab=b.dataset.tab;ui.edit=null;ui.draft=null;ui.devFields=null;if(ui.dTab==='drafts')await loadDeveloperDrafts();return render(false)}
-  if(a==='tab-a'){ui.aTab=b.dataset.tab;ui.hiding=null;ui.logGame=null;return render()}
+  if(a==='retry-announcements'){announcements.status='loading';updateAnnouncements();return refreshAnnouncements();}
+  if(a==='tab-a'){ui.aTab=b.dataset.tab;ui.hiding=null;ui.logGame=null;if(ui.aTab==='announcements')refreshAnnouncements();return render()}
   if(a==='genre'){ui.genre=b.dataset.genre;return render()}
   if(a==='open'){
     captureFeedbackDraft();releaseStaged(ui.bugMedia);ui.bugMedia=[];ui.gallery=null;ui.guest=null;
@@ -1116,6 +1144,30 @@ listen(document,'change',e=>{
 
 listen(document,'submit',async e=>{
   const f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();
+  if(f.dataset.form==='publish-announcement'){
+    if(ui.saving||ui.page!=='admin'||(cloud&&!cloud.canAdmin))return;
+    const status=f.querySelector('[data-announcement-status]');
+    const title=f.elements.title.value.trim(),body=f.elements.body.value.trim();
+    if(!title||!body){status.textContent='공지 제목과 본문을 입력해 주세요.';return;}
+    const submit=f.querySelector('[type="submit"]');
+    ui.saving=true;submit.disabled=true;status.textContent='';
+    try{
+      const notice=cloud?await cloud.publishAnnouncement(title,body):
+        {id:crypto.randomUUID(),title,body,published_at:new Date().toISOString()};
+      const next=[notice,...announcements.notices.filter(item=>item.id!==notice.id)];
+      if(!cloud){
+        const previous=S.announcements;
+        S.announcements=next;
+        if(!save()){S.announcements=previous;return;}
+      }
+      announcementRevision++;
+      announcements.notices=next;
+      announcements.status='ready';
+      updateAnnouncements();f.reset();status.textContent='공지를 게시했습니다.';
+    }catch{status.textContent='공지를 게시하지 못했습니다. 다시 시도해 주세요.';}
+    finally{ui.saving=false;submit.disabled=false;}
+    return;
+  }
   if(f.dataset.form==='search'){ui.search=f.querySelector('input').value.trim();render();return;}
   const guest=guestFor(f.dataset.id);
   const guestWrite=guest&&['feedback','bug'].includes(f.dataset.form);
@@ -1295,11 +1347,13 @@ if(cloud){
 }
 const h0=hashPage();if(h0)ui.page=h0;
 render();
+refreshAnnouncements();
 if(globalThis.indexedDB)void loadDeveloperDrafts().then(()=>{if(!controller.signal.aborted&&ui.page==='developer'&&ui.dTab!=='new')render();});
 listen(window,'pagehide',()=>{void persistDeveloperDraft();});
 listen(document,'visibilitychange',()=>{if(document.visibilityState==='hidden')void persistDeveloperDraft();});
 const deadlineTimer=typeof window.setInterval==='function'?window.setInterval(refreshDeadlines,60000):null;
 listen(window,'focus',refreshDeadlines);
+listen(window,'focus',refreshAnnouncements);
 listen(document,'keydown',e=>{
   if(e.key!=='Escape')return;
   const picker=e.target.closest?.('#genre-picker[open]');
