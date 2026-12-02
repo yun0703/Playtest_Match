@@ -41,7 +41,7 @@ export function mosaicSection(games,{english=false,onBrowse}={}) {
   if(!games.length)stats.fill(null);
   const columns=[
     [pic(0),solidTile('yellow',stats[0]),pic(1),solidTile('ink'),pic(2)],
-    [solidTile('cream'),pic(3),solidTile('vermillion',stats[1]),pic(4),solidTile('cobalt')],
+    [solidTile('yellow'),pic(3),solidTile('ink',stats[1]),pic(4),solidTile('ink')],
     [pic(5),solidTile('ink',stats[2]),pic(6),solidTile('yellow'),pic(7)]
   ];
   const section=document.createElement('section');
