@@ -10,6 +10,11 @@
   --sh-muted:#6d6a63;
   --sh-cobalt:#1f3fb0;
   --sh-rule:rgba(20,20,20,.9);
+  --sh-platform-default:#dedbd3;
+  --sh-platform-web:#e4d9b5;
+  --sh-platform-pc:#c4cfd8;
+  --sh-platform-mobile:#dbc2b8;
+  --sh-platform-text:#272421;
   --sh-ease:cubic-bezier(.2,.8,.2,1);
   --H:min(46vh,31vw);
 
@@ -58,13 +63,17 @@
 }
 :root[data-shelf] #main[data-page=home] .shelf-hero::before { content:none; }
 :root[data-shelf] .shelf-intro { text-align:center; padding-inline:16px; }
-:root[data-shelf] .shelf-kicker { margin:0 0 12px; font:600 12px/1 var(--at-sans); letter-spacing:.34em; color:var(--sh-cobalt); }
 :root[data-shelf] #main[data-page=home] .shelf-heading {
   margin:0; font:400 clamp(24px,2.4vw,34px)/1.15 var(--at-serif); letter-spacing:-.02em; color:var(--sh-ink);
 }
 :root[data-shelf] .shelf-tabs { position:relative; display:flex; margin-top:20px; max-width:calc(100vw - 32px); overflow-x:auto; scrollbar-width:none; }
 :root[data-shelf] .shelf-tab { position:relative; z-index:1; margin-left:-1px; cursor:pointer; transition:color .45s var(--sh-ease); }
 :root[data-shelf] .shelf-tab.is-active { color:#fff; }
+:root[data-shelf] :is(.shelf-tab,.shelf-arrow,.shelf-play,.mosaic-motion,.mosaic-link,.mosaic-actions .btn):focus-visible {
+  outline:2px solid var(--sh-ink);
+  outline-offset:3px;
+}
+:root[data-shelf] .shelf-tab:focus-visible { outline-offset:-3px; }
 :root[data-shelf] .shelf-tab-indicator {
   position:absolute; left:0; top:0; height:23px; background:var(--sh-cobalt);
   transition:width .6s var(--sh-ease),transform .6s var(--sh-ease);
@@ -271,7 +280,6 @@
 :root[data-shelf] .site .header-login .account-menu>summary,
 :root[data-shelf] .site .header-login-link { background:var(--sh-yellow); border-color:var(--sh-yellow); color:var(--sh-ink); }
 :root[data-shelf] .site .header-login .account-menu[open]>summary { background:var(--sh-yellow-2); color:var(--sh-ink); }
-:root[data-shelf] .shelf-kicker { display:inline-block; padding:5px 10px; background:var(--sh-yellow); color:var(--sh-ink); letter-spacing:.28em; }
 :root[data-shelf] .shelf-tab-indicator { background:var(--sh-yellow); }
 :root[data-shelf] .shelf-tab.is-active { color:var(--sh-ink); }
 :root[data-shelf] .shelf-cap-sub { color:var(--sh-ink); }
@@ -473,11 +481,6 @@
   border-bottom:1px solid var(--sh-rule);
 }
 :root[data-shelf] .mosaic-copy { align-self:center; max-width:600px; position:relative; z-index:1; }
-:root[data-shelf] .mosaic-kicker {
-  display:inline-block; margin:0 0 24px; padding:5px 10px;
-  background:var(--sh-yellow); color:var(--sh-ink);
-  font:600 12px/1.2 var(--at-sans); letter-spacing:.24em; text-transform:uppercase;
-}
 :root[data-shelf] #main[data-page=home] .mosaic-title {
   margin:0;
   font:900 clamp(44px,5.6vw,84px)/.98 "Inter Tight","Pretendard Variable","Pretendard",system-ui,sans-serif;
@@ -496,6 +499,12 @@
 :root[data-shelf] .mosaic-link i { display:grid; place-items:center; width:36px; height:36px; border:1px solid var(--sh-ink); }
 :root[data-shelf] .mosaic-link:hover i { background:var(--sh-yellow); }
 :root[data-shelf] .mosaic-link:hover span { text-decoration:underline; text-decoration-thickness:2px; text-underline-offset:5px; text-decoration-color:var(--sh-yellow); }
+:root[data-shelf] .mosaic-motion {
+  min-height:32px; margin-top:12px; padding:3px 0;
+  border:0; background:none; color:var(--sh-ink);
+  font:600 13px/1.4 var(--at-sans);
+  text-decoration:underline; text-underline-offset:3px; cursor:pointer;
+}
 
 /* Columns */
 :root[data-shelf] .mosaic-grid { position:relative; display:grid; grid-template-columns:repeat(3,var(--mo-col)); gap:var(--mo-gap); height:100%; }
@@ -509,7 +518,7 @@
   will-change:transform;
 }
 :root[data-shelf] .mosaic-c2 .mosaic-track { animation-name:mosaic-up; }
-:root[data-shelf] .mosaic.is-paused .mosaic-track { animation-play-state:paused; }
+:root[data-shelf] .mosaic:is(.is-paused,.is-manually-paused) .mosaic-track { animation-play-state:paused; }
 /* 10 cells per track (5 + their copy): moving by exactly half loops seamlessly. */
 @keyframes mosaic-down { from { transform:translate3d(0,0,0); } to { transform:translate3d(0,calc(-50% - var(--mo-gap) / 2),0); } }
 @keyframes mosaic-up { from { transform:translate3d(0,calc(-50% - var(--mo-gap) / 2),0); } to { transform:translate3d(0,0,0); } }
@@ -551,6 +560,7 @@
 }
 @media(prefers-reduced-motion:reduce) {
   :root[data-shelf] .mosaic-track { animation:none; }
+  :root[data-shelf] .mosaic-motion { display:none; }
 }
 @media(min-width:901px){ :root[data-shelf] #main[data-page=home] .mosaic { grid-template-rows:minmax(0,1fr); } }
 :root[data-shelf] .mosaic-grid { overflow:hidden; min-height:0; }
@@ -842,27 +852,21 @@
 }
 :root[data-shelf][data-palette=photo] .shelf-spine>:not(.pack-spine-photo) { position:relative; z-index:1; }
 :root[data-shelf][data-palette=photo] .shelf-spine .shelf-spine-title { text-shadow:0 1px 3px rgba(0,0,0,.6); }
-:root[data-shelf][data-palette=photo] .pack-band { border-bottom-color:rgba(255,255,255,.6); }
 :root[data-shelf][data-palette=photo] .pack-logo i { background:var(--sh-yellow); }
-:root[data-shelf][data-palette=photo] .pack-cover-band { background:#141414; color:#fff; }
-
-/* ---------- Genre colour on the top band (photo spines) ---------- */
-:root[data-shelf][data-palette=photo] .shelf-spine .pack-band {
-  background:var(--genre); color:var(--genre-ink); opacity:1; border-bottom:0;
-  box-shadow:inset 0 -1px 0 rgba(0,0,0,.18) !important;
+:root[data-shelf][data-palette=photo] .shelf-face[data-platform] { --platform-band:var(--sh-platform-default); }
+:root[data-shelf][data-palette=photo] .shelf-face[data-platform=WEB] { --platform-band:var(--sh-platform-web); }
+:root[data-shelf][data-palette=photo] .shelf-face[data-platform=PC] { --platform-band:var(--sh-platform-pc); }
+:root[data-shelf][data-palette=photo] .shelf-face[data-platform=MOBILE] { --platform-band:var(--sh-platform-mobile); }
+:root[data-shelf][data-palette=photo] .shelf-face[data-platform] :is(.pack-band,.pack-cover-band) {
+  background:var(--platform-band);
+  color:var(--sh-platform-text);
+  opacity:1;
+  border-bottom:0;
 }
-:root[data-shelf][data-palette=photo] .pack-cover-band { background:var(--genre); color:var(--genre-ink); }
 
 /* ---------- Mosaic above the recruiting list ---------- */
 :root[data-shelf] #main[data-page=home] .mosaic { grid-row:3; margin-top:72px; }
 :root[data-shelf] #main[data-page=home] .recruit-section { grid-row:4; margin-top:80px; }
-
-/* =========================================================
-   Final choices: photo spines, Song Myung lettering,
-   top band in each game's jewel colour.
-   ========================================================= */
-:root[data-shelf][data-palette=photo] .shelf-spine .pack-band,
-:root[data-shelf][data-palette=photo] .pack-cover-band { background:var(--jewel); color:var(--jewel-ink); }
 
 /* ---------- Notifications page ---------- */
 :root[data-shelf] .notification-page {
@@ -1068,7 +1072,7 @@
 :root[data-shelf][data-theme=dark] .btn:not(.ghost,.danger) { color:#141414; border-color:var(--sh-yellow); }
 :root[data-shelf][data-theme=dark] .menu-indicator { border-color:var(--sh-yellow); }
 :root[data-shelf][data-theme=dark] .site .menu a[aria-current=page] { color:#141414 !important; }
-:root[data-shelf][data-theme=dark] :is(.shelf-kicker,.mosaic-kicker,.feedback-focus h3,.survey-results-question h3,#main[data-page=developer] legend) { color:#141414 !important; }
+:root[data-shelf][data-theme=dark] :is(.feedback-focus h3,.survey-results-question h3,#main[data-page=developer] legend) { color:#141414 !important; }
 :root[data-shelf][data-theme=dark] .notification-page>.row::before,
 :root[data-shelf][data-theme=dark] #main[data-page=developer] .dashboard-heading::before,
 :root[data-shelf][data-theme=dark] #main[data-page=home] .section-heading h2::before { color:#141414 !important; }

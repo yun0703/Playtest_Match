@@ -28,7 +28,7 @@ function solidTile(colour,stat) {
   return `<div class="mosaic-cell mosaic-solid mosaic-${colour}">${stat?`<strong>${esc(stat[0])}</strong><span>${esc(stat[1])}</span>`:''}</div>`;
 }
 
-export function mosaicSection(games,{english=false,onBrowse}={}) {
+export function mosaicSection(games,{english=false,onBrowse,paused=false,onPause}={}) {
   const pics=pictures(games);
   const pic=index=>photoTile(pics[index%pics.length]);
   const players=games.reduce((sum,game)=>sum+(Number(game.applicants)||0),0);
@@ -46,11 +46,11 @@ export function mosaicSection(games,{english=false,onBrowse}={}) {
   ];
   const section=document.createElement('section');
   section.className='mosaic';
+  section.classList.toggle('is-manually-paused',paused);
   section.setAttribute('aria-labelledby','mosaic-title');
   const lines=english?['Play it','before','it ships.']:['출시 전 게임을','가장 먼저','플레이하세요.'];
   section.innerHTML=`
     <div class="mosaic-copy">
-      <p class="mosaic-kicker">${english?'For players & developers':'플레이어와 개발자를 위해'}</p>
       <h2 class="mosaic-title" id="mosaic-title">${lines.map(line=>`<span class="mosaic-line"><span>${esc(line)}</span></span>`).join('')}</h2>
       <p class="mosaic-body">${!games.length?(english?'IndieTest is a testing space for games still in the making. Post your game and hear what players think.':'IndieTest는 아직 만들어지고 있는 게임들의 테스트 공간이에요. 지금 게임을 올리고, 플레이어들에게 의견을 받아보세요.'):english
         ?`IndieTest is a testing space for games still in the making. Right now <b>${games.length} games</b> are waiting for their first players, and every answer goes straight to the people building them.`
@@ -59,11 +59,22 @@ export function mosaicSection(games,{english=false,onBrowse}={}) {
         <button type="button" class="btn" data-mosaic-browse>${english?'Browse playtests':'모집 중인 게임 보기'}</button>
         <a class="mosaic-link" href="#developer" data-nav="developer" data-sub="new"><span>${english?'Post your game':'내 게임 등록하기'}</span><i aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M4 12 L12 4 M5 4 H12 V11" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></i></a>
       </div>
+      <button type="button" class="mosaic-motion" aria-controls="home-mosaic-tiles"></button>
     </div>
-    <div class="mosaic-grid" aria-hidden="true">
+    <div class="mosaic-grid" id="home-mosaic-tiles" aria-hidden="true">
       ${columns.map((cells,index)=>`<div class="mosaic-col mosaic-c${index+1}"><div class="mosaic-track">${cells.join('')}${cells.join('')}</div></div>`).join('')}
     </div>`;
   section.querySelector('[data-mosaic-browse]').addEventListener('click',()=>onBrowse?.());
+  const motion=section.querySelector('.mosaic-motion');
+  const updateMotionLabel=()=>{
+    motion.textContent=paused?(english?'Resume images':'이미지 재생'):(english?'Pause images':'이미지 일시정지');
+  };
+  updateMotionLabel();
+  motion.addEventListener('click',()=>{
+    paused=section.classList.toggle('is-manually-paused');
+    updateMotionLabel();
+    onPause?.(paused);
+  });
 
   const media=createMediaHydrator();
   media.observe(section);
@@ -79,7 +90,7 @@ export function mosaicSection(games,{english=false,onBrowse}={}) {
     if(reduced)return;
     section.querySelectorAll('.mosaic-line>span').forEach((line,index)=>
       line.animate([{transform:'translateY(110%)'},{transform:'translateY(0)'}],{duration:1000,delay:150+index*85,easing:EXPO,fill:'both'}));
-    section.querySelectorAll('.mosaic-kicker,.mosaic-body,.mosaic-actions>*').forEach((element,index)=>
+    section.querySelectorAll('.mosaic-body,.mosaic-actions>*').forEach((element,index)=>
       element.animate([{transform:'translateY(14px)',clipPath:'inset(0 0 100% 0)'},{transform:'translateY(0)',clipPath:'inset(0 0 0 0)'}],{duration:900,delay:420+index*90,easing:EXPO,fill:'both'}));
     section.querySelectorAll('.mosaic-col').forEach((column,index)=>
       column.animate([{transform:`translateY(${index%2?'-':''}12%)`,clipPath:'inset(0 0 100% 0)'},{transform:'translateY(0)',clipPath:'inset(0 0 0 0)'}],{duration:1400,delay:200+index*120,easing:EXPO,fill:'both'}));

@@ -81,28 +81,15 @@ export function initialShelfIndex(games,now=new Date(),random=Math.random) {
   const candidates=closingSoon.length?closingSoon:eligible;
   return candidates[Math.floor(random()*candidates.length)]??-1;
 }
-// One solid colour per genre for the top band of each case, [background, text].
-const GENRE_COLOURS={
-  '퍼즐':['#2f6bff','#fff'],'로그라이크':['#c62f3a','#fff'],'플랫포머':['#2fae5b','#fff'],'어드벤처':['#e08a1e','#fff'],
-  '시뮬레이션':['#14a3a3','#fff'],'액션':['#e5395c','#fff'],'RPG':['#7b45d6','#fff'],'전략':['#3b4a8c','#fff'],
-  '생존':['#6c7a2c','#fff'],'공포':['#2b2b2b','#fff'],'슈팅':['#ff5a1f','#fff'],'리듬':['#d63fa6','#fff'],
-  '스포츠':['#1c9fd6','#fff'],'레이싱':['#f2c230','#141414'],'비주얼 노벨':['#e58fb3','#141414'],'그 외':['#8a8a8a','#fff']
-};
-const genreStyle=game=>{const [bg,ink]=GENRE_COLOURS[genreOf(game)]||GENRE_COLOURS['그 외'];return `;--genre:${bg};--genre-ink:${ink}`;};
 // The developer's main image: the cover flagged image, else the first uploaded image.
 const mainImage=game=>game.media?.find(item=>item.kind==='image'&&item.cover)||game.media?.find(item=>item.kind==='image');
 // Photo spine: the main image fills the spine; games without uploads use their concept art.
 const spinePhoto=game=>{const image=mainImage(game);return `<span class="pack-spine-photo">${image?`<img data-media-id="${esc(image.id)}" alt="">`:`<span class="${artClass(game)}"></span>`}</span>`;};
 const artClass=game=>'shelf-art '+(Object.hasOwn(ART,game.id)?'shelf-art-'+ART[game.id]:'shelf-art-default');
 
-// Game-pack look: a thin plastic case whose colour and top band come from the platform,
-// like console game cases on a shop shelf.
-const PLATFORM={
-  WebGL:{band:'#d24d2c',shell:'light',label:'WEB'},
-  Windows:{band:'#1f3fb0',shell:'dark',label:'PC'},
-  Android:{band:'#1f8a5b',shell:'light',label:'MOBILE'}
-};
-const platformOf=game=>PLATFORM[game.platform]||{band:'#141414',shell:'light',label:String(game.platform||'GAME').toUpperCase()};
+const PLATFORM_LABELS={WebGL:'WEB',Windows:'PC',Android:'MOBILE'};
+const platformLabel=game=>Object.hasOwn(PLATFORM_LABELS,game.platform)
+  ?PLATFORM_LABELS[game.platform]:String(game.platform||'GAME').toUpperCase();
 // Every game gets its own case colour, picked by its position in the catalogue.
 const caseStyle=index=>{const [nb,nf]=NATURAL[index%NATURAL.length],[pb,pf]=PASTEL[index%PASTEL.length],[mb,mf]=MID[index%MID.length],[vb,vf]=VIVID[index%VIVID.length];const [jb,jf]=JEWEL[index%JEWEL.length];return `--jewel:${jb};--jewel-ink:${jf};--natural:${nb};--natural-ink:${nf};--pastel:${pb};--pastel-ink:${pf};--mid:${mb};--mid-ink:${mf};--vivid:${vb};--vivid-ink:${vf}`;};
 // With few games, the shelf is padded with open slots so one game is not repeated wall to wall.
@@ -122,19 +109,19 @@ function slotSpineHtml(game){return `<div class="shelf-face shelf-spine pack-slo
 function slotCoverHtml(game){return `<div class="shelf-face shelf-cover pack-slot"><div class="pack-cover-band"><span>${esc(game.slotGenre)}</span><span class="pack-cover-brand">IndieTest</span></div><div class="pack-slot-inner"><span class="pack-slot-plus" aria-hidden="true">+</span><strong>${english()?`Waiting for a ${esc(game.slotGenre)} game`:`${esc(game.slotGenre)} 게임을 기다리고 있어요`}</strong><span>${english()?'Post a game':'게임 등록하기'} →</span></div></div>`;}
 function spineHtml(game,index,sweep='') {
   if(game.placeholder)return slotSpineHtml(game);
-  const p=platformOf(game);
-  return `<div class="shelf-face shelf-spine pack-colour" style="${caseStyle(index)}${sweep}${genreStyle(game)}">
+  const platform=esc(platformLabel(game));
+  return `<div class="shelf-face shelf-spine pack-colour" data-platform="${platform}" style="${caseStyle(index)}${sweep}">
     ${spinePhoto(game)}
-    <span class="pack-band"><b>${esc(p.label)}</b></span>
+    <span class="pack-band"><b>${platform}</b></span>
     <span class="shelf-spine-title" title="${esc(game.title)}">${esc(game.title)}</span>
     <span class="pack-logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
   </div>`;
 }
 function coverHtml(game,index,sweep='') {
   if(game.placeholder)return slotCoverHtml(game);
-  const p=platformOf(game);
-  return `<div class="shelf-face shelf-cover pack-light" style="${caseStyle(index)}${sweep}${genreStyle(game)}">
-    <div class="pack-cover-band"><span>${esc(p.label)}</span><span class="pack-cover-brand">IndieTest</span></div>
+  const platform=esc(platformLabel(game));
+  return `<div class="shelf-face shelf-cover pack-light" data-platform="${platform}" style="${caseStyle(index)}${sweep}">
+    <div class="pack-cover-band"><span>${platform}</span><span class="pack-cover-brand">IndieTest</span></div>
     <div class="pack-cover-art">
       ${mainImage(game)?`<img class="shelf-cover-photo" data-media-id="${esc(mainImage(game).id)}" alt="">`:`<div class="${artClass(game)}"></div>`}
       <strong class="shelf-cover-title">${esc(game.title)}</strong>
@@ -200,7 +187,7 @@ export function attachShelf(main) {
   hero.className='spotlight shelf-hero';
   hero.setAttribute('aria-label',english()?'Playtest shelf':'모집 중인 게임 선반');
   hero.innerHTML=`
-    <div class="shelf-intro"><p class="shelf-kicker">INDIETEST · NOW RECRUITING</p>
+    <div class="shelf-intro">
       <h1 class="shelf-heading">${english()?'Pull out the game you want.':'원하는 게임을 꺼내보세요.'}</h1></div>
     <nav class="shelf-tabs" aria-label="${english()?'Genres':'장르'}"><span class="shelf-tab-indicator" aria-hidden="true"></span></nav>
     <div class="shelf-viewport" tabindex="0" aria-roledescription="carousel" aria-label="${english()?'Game shelf. Use left and right arrow keys.':'게임 선반. 왼쪽·오른쪽 방향키로 넘길 수 있어요.'}">
@@ -685,7 +672,7 @@ export function attachShelf(main) {
   }
 
   // ---------- Mount into the app's home page ----------
-  let workspaces;
+  let workspaces,mosaicPaused=false;
   function capture() {
     if(main.dataset.page!=='home'||document.documentElement.dataset.layout==='original'){
       cursor.classList.remove('is-visible');
@@ -696,7 +683,8 @@ export function attachShelf(main) {
     spotlight.replaceWith(hero);
     if(keyOf(loadGames(main))!==shelfKey||!games.length)build();
     workspaces?.dispose?.();
-    workspaces=mosaicSection(loadGames(main),{english:english(),onBrowse:()=>{
+    workspaces=mosaicSection(loadGames(main),{
+      english:english(),paused:mosaicPaused,onPause:paused=>{mosaicPaused=paused;},onBrowse:()=>{
       const heading=main.querySelector('.recruit-section h2');
       if(!heading)return;
       heading.tabIndex=-1;
