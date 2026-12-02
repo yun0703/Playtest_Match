@@ -1189,10 +1189,10 @@
 
 /* ---------- Open slots on a sparse shelf ---------- */
 :root[data-shelf] .shelf-hero {
-  --slot-paper:#fff6d7;
-  --slot-band:#ffedb4;
-  --slot-border:#cbb46c;
-  --slot-ink:#695319;
+  --slot-paper:#efeff0;
+  --slot-band:#dedee0;
+  --slot-border:#a2a2a7;
+  --slot-ink:#47474d;
 }
 :root[data-shelf] .shelf-spine.pack-slot {
   background:
