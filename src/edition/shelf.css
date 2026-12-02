@@ -10,8 +10,7 @@
   --sh-muted:#6d6a63;
   --sh-cobalt:#1f3fb0;
   --sh-rule:rgba(20,20,20,.9);
-  --sh-platform-band:#ead9a4;
-  --sh-platform-text:#141414;
+  --sh-pack-ink:#141414;
   --sh-display-font:"Inter Tight","Pretendard Variable","Pretendard",system-ui,sans-serif;
   --sh-ease:cubic-bezier(.2,.8,.2,1);
   --H:min(46vh,31vw);
@@ -854,13 +853,14 @@
 }
 :root[data-shelf][data-palette=photo] .shelf-spine>:not(.pack-spine-photo) { position:relative; z-index:1; }
 :root[data-shelf][data-palette=photo] .shelf-spine .shelf-spine-title { text-shadow:0 1px 3px rgba(0,0,0,.6); }
-:root[data-shelf][data-palette=photo] .pack-logo i { background:var(--sh-yellow); }
+:root[data-shelf][data-palette=photo] .shelf-spine.pack-colour .pack-logo i { background:var(--sh-yellow); }
 :root[data-shelf][data-palette=photo] .shelf-face[data-platform] :is(.pack-band,.pack-cover-band) {
-  background:var(--sh-platform-band);
-  color:var(--sh-platform-text);
+  background:var(--sh-yellow);
+  color:var(--sh-pack-ink);
   opacity:1;
   border-bottom:0;
 }
+:root[data-shelf][data-palette=photo] .shelf-cover[data-platform] { background:var(--sh-pack-ink); }
 
 /* ---------- Mosaic above the recruiting list ---------- */
 :root[data-shelf] #main[data-page=home] .mosaic { grid-row:3; margin-top:72px; }
@@ -1188,8 +1188,8 @@
 /* ---------- Open slots on a sparse shelf ---------- */
 :root[data-shelf] .shelf-hero {
   --slot-paper:#fff;
-  --slot-border:#bdbdbd;
-  --slot-ink:#141414;
+  --slot-border:#777;
+  --slot-ink:var(--sh-pack-ink);
 }
 :root[data-shelf] .shelf-spine.pack-slot {
   background:var(--slot-paper) !important;
@@ -1198,7 +1198,7 @@
   justify-content:flex-start; padding:0 0 calc(var(--ws) * .3); gap:calc(var(--Hpx) * .02);
   box-shadow:inset 1px 0 0 rgba(255,255,255,.5),inset -1px 0 0 rgba(0,0,0,.06) !important;
 }
-:root[data-shelf] .shelf-spine.pack-slot .pack-band { background:var(--slot-paper) !important; color:var(--slot-ink) !important; border-bottom:1px dashed var(--slot-border); }
+:root[data-shelf] .pack-slot :is(.pack-band,.pack-cover-band) { background:var(--slot-ink); color:var(--sh-yellow); }
 :root[data-shelf] .shelf-spine.pack-slot .shelf-spine-title {
   font-family:"Song Myung","Nanum Myeongjo",serif !important; font-weight:400 !important; letter-spacing:.04em !important;
   font-size:min(calc(var(--ws) * .5),calc(var(--Hpx) * .5 / var(--len))) !important; color:var(--slot-ink) !important;
@@ -1206,11 +1206,10 @@
 :root[data-shelf] .pack-slot-plus { display:grid; place-items:center; width:calc(var(--ws) * .62); aspect-ratio:1; border:1px solid currentColor; border-radius:50% !important; font:400 calc(var(--ws) * .4)/1 var(--at-sans); }
 :root[data-shelf] .shelf-spine.pack-slot .pack-slot-plus { margin-top:auto; width:calc(var(--ws) * .5); }
 :root[data-shelf] .shelf-cover.pack-slot { background:var(--slot-paper) !important; border:0 !important; padding:calc(var(--d) * .035); grid-template-rows:auto 1fr; }
-:root[data-shelf] .shelf-cover.pack-slot .pack-cover-band { background:var(--slot-paper) !important; color:var(--slot-ink) !important; }
 :root[data-shelf] .pack-slot-inner { display:grid; place-content:center; justify-items:center; gap:14px; padding:24px; text-align:center; color:var(--slot-ink); }
-:root[data-shelf] .pack-slot-inner .pack-slot-plus { width:64px; font-size:32px; border-width:1.5px; }
+:root[data-shelf] .pack-slot-inner .pack-slot-plus { width:64px; font-size:32px; border-width:1.5px; background:var(--slot-ink); color:var(--sh-yellow); }
 :root[data-shelf] .pack-slot-inner strong { font:800 calc(var(--d) * .09)/1.2 "Pretendard Variable","Pretendard",system-ui,sans-serif; letter-spacing:-.03em; word-break:keep-all; }
-:root[data-shelf] .pack-slot-inner span:last-child { padding:8px 14px; background:var(--slot-paper); color:var(--slot-ink); font:600 13px/1 var(--at-sans); }
+:root[data-shelf] .pack-slot-inner span:last-child { padding:8px 14px; background:var(--sh-yellow); color:var(--slot-ink); font:700 13px/1.2 var(--at-sans); }
 :root[data-shelf] .shelf-cover.pack-slot .pack-slot-inner { height:100%; align-content:center; border:1px dashed var(--slot-border); border-top:0; }
 
 /* Empty cases get the same plastic shading and sleeve reflection as real ones. */
