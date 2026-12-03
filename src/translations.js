@@ -236,7 +236,7 @@ export default {
   "새 비밀번호": "New password",
   "새 비밀번호 확인": "Confirm new password",
   "비밀번호 저장": "Save password",
-  "비밀번호는 8자 이상이어야 합니다. 영문·숫자만 쓰면 최대 72자, 한글 음절만 쓰면 최대 24자입니다. 글자를 섞으면 최대 길이가 달라질 수 있습니다.": "Use at least 8 characters. English letters and digits allow up to 72 characters, and Korean syllables allow up to 24. The maximum can vary when you mix character types.",
+  "비밀번호는 한글을 제외한 8~16자로 입력해 주세요.": "Use 8–16 characters, excluding Hangul.",
   "새 비밀번호가 일치하지 않습니다.": "The new passwords do not match.",
   "추가 인증 코드를 요청받았나요?": "Asked for an additional verification code?",
   "인증 코드 보내기": "Send verification code",

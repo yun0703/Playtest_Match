@@ -1,7 +1,9 @@
-export const PASSWORD_GUIDANCE='비밀번호는 8자 이상이어야 합니다. 영문·숫자만 쓰면 최대 72자, 한글 음절만 쓰면 최대 24자입니다. 글자를 섞으면 최대 길이가 달라질 수 있습니다.';
+export const PASSWORD_GUIDANCE='비밀번호는 한글을 제외한 8~16자로 입력해 주세요.';
 
 export function passwordValidation(password,confirmation,mismatch='새 비밀번호가 일치하지 않습니다.'){
- if(typeof password!=='string'||[...password].length<8||new TextEncoder().encode(password).length>72)return PASSWORD_GUIDANCE;
+ if(typeof password!=='string')return PASSWORD_GUIDANCE;
+ const length=[...password].length;
+ if(length<8||length>16||/\p{Script=Hangul}/u.test(password))return PASSWORD_GUIDANCE;
  if(password!==confirmation)return mismatch;
  return '';
 }
