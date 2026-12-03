@@ -236,7 +236,7 @@ export default {
   "새 비밀번호": "New password",
   "새 비밀번호 확인": "Confirm new password",
   "비밀번호 저장": "Save password",
-  "비밀번호는 한글을 제외한 8~16자로 입력해 주세요.": "Use 8–16 characters, excluding Hangul.",
+  "비밀번호는 영문·숫자·특수문자만 사용해 8~16자로 입력해 주세요.": "Use 8–16 characters with only English letters, digits, or symbols.",
   "새 비밀번호가 일치하지 않습니다.": "The new passwords do not match.",
   "추가 인증 코드를 요청받았나요?": "Asked for an additional verification code?",
   "인증 코드 보내기": "Send verification code",

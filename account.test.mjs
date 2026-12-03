@@ -30,7 +30,7 @@ assert.match(signup,/data-account-form="signup"/);
 assert.ok(!signup.includes('value="login"'));
 const invalid=new Map([['nickname','테스터'],['password','test-password'],['confirmation','different']]);
 assert.ok(signupValidation(invalid));invalid.set('confirmation','test-password');assert.equal(signupValidation(invalid),'');
-for(const [password,accepted] of [['a'.repeat(7),false],['a'.repeat(8),true],['a'.repeat(16),true],['a'.repeat(17),false],['Password한',false],['Passwordㄱ',false]]){
+for(const [password,accepted] of [['a'.repeat(7),false],['a'.repeat(8),true],['a'.repeat(16),true],['a'.repeat(17),false],['Pass123!',true],['Password한',false],['Passwordㄱ',false],['Passwordé',false],['Password🔑',false],['Pass 123',false],['Pass123!\n',false]]){
  invalid.set('password',password);
  invalid.set('confirmation',password);
  assert.equal(signupValidation(invalid)==='',accepted);
