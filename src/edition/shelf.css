@@ -339,7 +339,7 @@
 :root[data-shelf] .site .header-login-link { border-color:var(--sh-ink); }
 
 /* Page titles */
-:root[data-shelf] :is(.dashboard-heading h1,#main[data-page=tester] .store-content>h1,#main[data-page=guide] h1,.signup-card h1,.usage-guide h1) {
+:root[data-shelf] :is(.dashboard-heading h1,#main[data-page=tester] .store-content>h1,#main[data-page=guide] h1,.usage-guide h1) {
   font:400 clamp(36px,4.4vw,64px)/1.08 var(--at-serif); letter-spacing:-.025em; color:var(--sh-ink);
 }
 :root[data-shelf] :is(.panel,.group) h2 { font:400 28px/1.15 var(--at-serif); letter-spacing:-.015em; color:var(--sh-ink); }
@@ -945,6 +945,16 @@
 /* Header panels on white */
 :root[data-shelf] :is(.account-panel,.utility-panel,.notification-panel,.notification-menu .notification-panel,.account-dialog) { background:var(--sh-paper) !important; }
 :root[data-shelf] .account-divider span { background:var(--sh-paper); }
+:root[data-shelf] .signup-card h1 {
+  font:900 clamp(36px,4.4vw,64px)/1.08 var(--sh-display-font);
+  letter-spacing:-.045em;
+  color:var(--sh-ink);
+}
+:root[data-shelf] :is(.signup-kicker,.signup-aside>p,.signup-benefit strong,.signup-card .text-link) { color:var(--sh-ink); }
+:root[data-shelf] .signup-card .account-divider span { background:var(--sh-sheet); }
+:root[data-shelf]:not([data-theme=dark]) :is(.signup-card,.signup-card input,.signup-card .account-divider span) {
+  background:var(--sh-paper);
+}
 :root[data-shelf] .notification-page .empty { background:var(--sh-paper); border:1px solid var(--line) !important; }
 
 /* Developer question: clean sans for reading */
