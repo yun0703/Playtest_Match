@@ -1,4 +1,28 @@
 export const PASSWORD_GUIDANCE='비밀번호는 영문·숫자·특수문자만 사용해 8~16자로 입력해 주세요.';
+export const LOGIN_ID_GUIDANCE='아이디는 영문 또는 숫자로 시작하는 4~20자입니다. 밑줄(_)도 사용할 수 있어요.';
+
+export function normalizeLoginId(value){
+ const id=String(value??'').trim().toLowerCase();
+ return /^[a-z0-9][a-z0-9_]{3,19}$/.test(id)?id:'';
+}
+
+export async function signInByIdentifier(client,config,identifier,password){
+ const value=String(identifier??'').trim();
+ if(value.includes('@'))return client.auth.signInWithPassword({email:value,password});
+ const loginId=normalizeLoginId(value);
+ if(!loginId)throw Object.assign(new Error('Invalid login ID'),{code:'invalid_credentials'});
+ const response=await fetch(config.url+'/functions/v1/login-by-id',{
+  method:'POST',headers:{'Content-Type':'application/json',apikey:config.key},
+  body:JSON.stringify({loginId,password}),signal:AbortSignal.timeout(18000)
+ });
+ if(!response.ok){
+  const code=response.status===429?'over_request_rate_limit':response.status===401?'invalid_credentials':'id_login_unavailable';
+  throw Object.assign(new Error('Username login failed'),{code});
+ }
+ const {access_token,refresh_token}=await response.json();
+ if(typeof access_token!=='string'||typeof refresh_token!=='string')throw Object.assign(new Error('Missing login session'),{code:'id_login_unavailable'});
+ return client.auth.setSession({access_token,refresh_token});
+}
 
 export function passwordValidation(password,confirmation,mismatch='새 비밀번호가 일치하지 않습니다.'){
  if(typeof password!=='string'||password.length<8||password.length>16||/[^!-~]/.test(password))return PASSWORD_GUIDANCE;

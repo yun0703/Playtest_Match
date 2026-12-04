@@ -28,7 +28,7 @@ assert.match(signup,/autocomplete="new-password"/);
 assert.match(signup,/name="confirmation"/);
 assert.match(signup,/data-account-form="signup"/);
 assert.ok(!signup.includes('value="login"'));
-const invalid=new Map([['nickname','테스터'],['password','test-password'],['confirmation','different']]);
+const invalid=new Map([['loginId','Example_1'],['nickname','테스터'],['password','test-password'],['confirmation','different']]);
 assert.ok(signupValidation(invalid));invalid.set('confirmation','test-password');assert.equal(signupValidation(invalid),'');
 for(const [password,accepted] of [['a'.repeat(7),false],['a'.repeat(8),true],['a'.repeat(16),true],['a'.repeat(17),false],['Pass123!',true],['Password한',false],['Passwordㄱ',false],['Passwordé',false],['Password🔑',false],['Pass 123',false],['Pass123!\n',false]]){
  invalid.set('password',password);
@@ -39,6 +39,14 @@ invalid.set('nickname','   ');assert.ok(signupValidation(invalid));
 assert.ok(!signupHtml(null,{},'', '<img onerror=evil>').includes('<img'));
 assert.ok(!signupHtml(null,{},'', 'test@example.com').includes('data-account-form'));
 assert.ok(!signupHtml(user).includes('data-account-form'));
+const fields=['loginId','password','confirmation','nickname','email'];
+assert.deepEqual([...signup.matchAll(/<input [^>]*name="([^"]+)"/g)].map(match=>match[1]),fields);
+assert.match(ready,/name="identifier"/);
+invalid.set('nickname','테스터');
+for(const id of ['abc','_test','사용자123','test@email']) {
+ invalid.set('loginId',id);
+ assert.ok(signupValidation(invalid));
+}
 
 const env={NAVER_CLIENT_ID:'test-client',NAVER_CLIENT_SECRET:'unit-test-only-secret',VITE_SUPABASE_URL:'https://test.supabase.co'};
 const verifier='v'.repeat(64),challenge=createHash('sha256').update(verifier).digest('base64url');

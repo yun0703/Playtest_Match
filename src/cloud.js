@@ -1,7 +1,7 @@
 import {createClient} from '@supabase/supabase-js';
 import {accountHtml,authErrorMessage,oauthRequest,SOCIAL_PROVIDERS,socialAvailabilityNote,signupHtml,signupValidation} from './account.js';
 import {accountDialogHtml} from './account-controls.js';
-import {createAccountService,accountTaskError} from './account-service.js';
+import {createAccountService,accountTaskError,normalizeLoginId,signInByIdentifier} from './account-service.js';
 export function cloudConfiguration(env){const url=env.VITE_SUPABASE_URL||'',key=env.VITE_SUPABASE_PUBLISHABLE_KEY||'';if(!url&&!key)return null;if(!/^https:\/\/[^/]+\.supabase\.co$/.test(url)||!key||key.startsWith('sb_secret_'))throw new Error('Supabase 공개 연결 설정을 확인해 주세요.');return {url,key};}
 export async function createCloud(env){
  const config=cloudConfiguration(env);if(!config)return null;
@@ -53,7 +53,7 @@ export async function createCloud(env){
    try{localStorage.setItem('indietest-guest:'+testId,result.participantId);}catch{}
    return result;
   },
-  requireUser(){if(user)return true;const details=document.querySelector('#login-area .account-menu');if(details){details.open=true;document.getElementById('account-email')?.focus();}return false;},
+  requireUser(){if(user)return true;const details=document.querySelector('#login-area .account-menu');if(details){details.open=true;document.getElementById('account-identifier')?.focus();}return false;},
   async deleteGame(testId){
    const identity=user?.id;
    if(!identity)throw new Error('로그인이 필요합니다.');
@@ -100,9 +100,9 @@ export async function createCloud(env){
     manualAuth=true;busy(true);status('');
     try{const data=new FormData(form);if(form.dataset.accountForm==='signup'){
       const validation=signupValidation(data);if(validation){status(validation);return;}
-      const result=checked(await client.auth.signUp({email:data.get('email'),password:data.get('password'),options:{data:{nickname:String(data.get('nickname')||'플레이어').trim().slice(0,40)},emailRedirectTo:location.origin}}));
+      const result=checked(await client.auth.signUp({email:data.get('email'),password:data.get('password'),options:{data:{indietest_login_id:normalizeLoginId(data.get('loginId')),nickname:String(data.get('nickname')||'플레이어').trim().slice(0,40)},emailRedirectTo:location.origin}}));
       if(!result.session){sentEmail=String(data.get('email'));authStatus='';render();return;}user=result.user;
-     }else user=checked(await client.auth.signInWithPassword({email:data.get('email'),password:data.get('password')})).user;
+     }else user=checked(await signInByIdentifier(client,config,data.get('identifier'),data.get('password'))).user;
      mode='';recoverySession=false;await onRefresh(true);render();
     }catch(error){status(authErrorMessage(error));}finally{manualAuth=false;busy(false);}
    }
