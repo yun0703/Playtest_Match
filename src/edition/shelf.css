@@ -945,7 +945,8 @@
 /* Header panels on white */
 :root[data-shelf] :is(.account-panel,.utility-panel,.notification-panel,.notification-menu .notification-panel,.account-dialog) { background:var(--sh-paper) !important; }
 :root[data-shelf] .account-divider span { background:var(--sh-paper); }
-:root[data-shelf] #main.signup-main .signup-card h1 {
+:root[data-shelf] #main.signup-main .signup-card h1,
+:root[data-shelf] #main[data-page=announcements] .head h1 {
   font:900 clamp(36px,4.4vw,64px)/1.08 var(--sh-display-font);
   letter-spacing:-.045em;
   color:var(--sh-ink);
