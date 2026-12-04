@@ -82,27 +82,31 @@ console.log('PASS signed-in member publishing and account reset with empty priva
 const now=new Date();
 const validDeadline=new Date(now.getTime()+86400000).toISOString().slice(0,10);
 const expiredDeadline=new Date(now.getTime()-172800000).toISOString().slice(0,10);
-const eligibleGames=Array.from({length:5},(_,i)=>({id:`featured-${i}`,title:`Featured ${i}`,status:'open',vis:'public',slots:5,applicants:0,genre:'퍼즐',platform:'WebGL',deadline:validDeadline}));
+const eligibleGames=Array.from({length:8},(_,i)=>({id:`featured-${i}`,title:`Featured ${i}`,status:'open',vis:'public',slots:5,applicants:0,genre:'퍼즐',platform:'WebGL',deadline:validDeadline}));
 const tests=[...eligibleGames,{...eligibleGames[0],id:'expired',deadline:expiredDeadline},{...eligibleGames[0],id:'closed',status:'closed'}];
 location.hash='#home';
 const originalRandom=Math.random;
 let disposeSpotlight;
 try{
   Math.random=()=>0.99;
-  disposeSpotlight=initialize({cloud,initialState:{tests}});
+  disposeSpotlight=initialize({cloud,initialState:{tests},homeGenres:false});
   const spotlight=()=>elements.get('#main').innerHTML;
-  if(!spotlight().includes('data-id="featured-4" aria-pressed="true"'))throw Error('The spotlight must include eligible games outside the first four');
+  if(!spotlight().includes('data-id="featured-7" aria-pressed="true"'))throw Error('The spotlight must include eligible games outside the first six');
+  if((spotlight().match(/class="catalog-row"/g)||[]).length!==6)throw Error('The home recruitment list must show six games');
+  const moreGames=spotlight().match(/href="#tester" data-nav="([^"]+)" data-sub="([^"]+)">더 많은 게임 보기<\/a>/);
+  if(!moreGames)throw Error('The home list is missing its link to more games');
   Math.random=()=>0;
   await handlers.click({target:{closest:s=>s==='[data-act]'?{dataset:{act:'clear-filters'}}:null}});
-  if(!spotlight().includes('data-id="featured-4" aria-pressed="true"'))throw Error('The spotlight changed during a filter update');
-  location.hash='#tester';handlers.hashchange();
+  if(!spotlight().includes('data-id="featured-7" aria-pressed="true"'))throw Error('The spotlight changed during a filter update');
+  await handlers.click({target:{closest:s=>s==='[data-nav]'?{dataset:{nav:moreGames[1],sub:moreGames[2]}}:null},preventDefault(){}});
+  if((spotlight().match(/class="card game-card"/g)||[]).length!==eligibleGames.length||!spotlight().includes('data-tab="open">모집 중'))throw Error('More games did not open the full recruiting list');
   location.hash='#home';handlers.hashchange();
   if(!spotlight().includes('data-id="featured-0" aria-pressed="true"'))throw Error('The spotlight was not selected again on return to Home');
 }finally{
   Math.random=originalRandom;
   disposeSpotlight?.();
 }
-console.log('PASS randomized eligible spotlight and stable filters');
+console.log('PASS randomized spotlight, six home listings, and navigation to all recruiting games');
 
 
 const guestGame={...eligibleGames[0],id:'guest-game',allowGuests:true};

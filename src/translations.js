@@ -131,7 +131,7 @@ export default {
   "찜 해제": "Unsave",
   "게임 찜": "Save game",
   "찜한 게임": "Saved games",
-  "장르별로 보기": "Browse by genre",
+  "더 많은 게임 보기": "See more games",
   "등록 게임": "Listed games",
   "모집 중 게임의 참여 인원": "Participants in open playtests",
   "모집 현황": "Playtest numbers",

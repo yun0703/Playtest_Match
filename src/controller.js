@@ -24,6 +24,7 @@ const MINE_LABEL={done:'설문 완료',applied:'참여 중',waiting:'승인 대�
 const QTYPE={scale:'5점 척도',choice:'객관식',text:'주관식'};
 const REPORT_CATS=['부적절한 내용','악성 링크·파일 의심','저작권·도용 의심','홍보·스팸','기타'];
 const MAXQ=10;
+const HOME_RECRUITMENT_LIMIT=6;
 const TERMS=[
   ['테스트 목적과 이용 범위','빌드, 전용 링크, 초대 코드 및 비공개 안내 자료는 해당 플레이테스트에 참여하고 개발자에게 피드백을 제출하는 범위에서만 이용합니다.'],
   ['비공개 자료의 외부 공개 금지','개발자 또는 권리자의 사전 허락 없이 비공개 빌드나 자료를 제3자에게 전달·게시·판매·재배포하거나, 비공개 플레이 장면을 외부에 게시·방송하지 않습니다. 개발자가 지정한 설문과 버그 제보 경로에는 피드백에 필요한 자료를 제출할 수 있습니다.'],
@@ -312,10 +313,10 @@ function renderHome(){
  ui.featured=featured?.id??null;
  const featuredChoices=tests.slice(0,4);
  if(featured&&!featuredChoices.includes(featured))featuredChoices[featuredChoices.length-1]=featured;
- const list=filteredTests(tests,homeGenres?ui.genre:'전체');
+ const list=filteredTests(tests,homeGenres?ui.genre:'전체').slice(0,HOME_RECRUITMENT_LIMIT);
  const side=homeGenres?`<h2>게임 둘러보기</h2><button class="side-link ${ui.genre==='전체'?'active':''}" data-act="catalog-genre" data-genre="전체">전체 게임</button><button class="side-link" data-act="show-favorites">찜한 게임</button><h3>장르</h3>${homeGenresHtml(tests)}`:'';
  const resetFilters='<button class="text-link" data-act="clear-filters">필터 초기화</button>';
- const actions=homeGenres?resetFilters:`<div class="catalog-shortcuts"><a class="btn ghost" href="#tester" data-nav="tester" data-sub="open">장르별로 보기</a><button class="btn ghost" type="button" data-act="show-favorites">찜한 게임</button>${resetFilters}</div>`;
+ const actions=homeGenres?resetFilters:`<div class="catalog-shortcuts"><a class="btn ghost" href="#tester" data-nav="tester" data-sub="open">더 많은 게임 보기</a><button class="btn ghost" type="button" data-act="show-favorites">찜한 게임</button>${resetFilters}</div>`;
  const hero=featured?`<div><p class="genre-label">${gameGenreHtml(featured)} · ${esc(featured.platform)}</p><h1 data-no-translate>${esc(featured.title)}</h1>${featureQuestion(featured)}<div class="actions"><button class="btn" data-act="open" data-id="${featured.id}">테스트 살펴보기 →</button>${deadlineHtml(featured)}</div></div><div class="hero-artwork">${gameArt(featured)}</div>`:`<div><h1>IndieTest</h1><p>개발 중인 게임을 먼저 만나고, 피드백을 남겨주세요.</p><a class="btn" href="#developer" data-nav="developer" data-sub="new">테스트 등록하기 →</a></div>${islandArt()}`;
  const picks=tests.length>1?`<div class="feature-links">${featuredChoices.map(t=>`<button data-act="feature" data-id="${t.id}" aria-pressed="${featured.id===t.id}" data-no-translate>${esc(t.title)}</button>`).join('')}</div>`:'';
  return workspace(side,`<section class="spotlight" aria-label="인디게임 플레이테스트">${hero}</section>${picks}<section class="recruit-section"><div class="section-heading"><h2>모집 중인 테스트</h2>${actions}</div>${catalogTools()}${list.length?list.map(catalogRow).join(''):`<div class="empty">${tests.length?'검색 조건에 맞는 테스트가 없습니다.':'현재 모집 중인 테스트가 없습니다.'}</div>`}</section>`);
