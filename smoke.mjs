@@ -128,6 +128,7 @@ const openGameDetail=id=>handlers.click({target:{closest:s=>s==='[data-act]'?{da
 const mainHtml=()=>elements.get('#main').innerHTML;
 await openGameDetail(memberGame.id);
 if(!mainHtml().includes('data-form="apply"')||mainHtml().includes('data-form="guest-join"'))throw Error('Member-only game exposed anonymous joining');
+if(mainHtml().includes('data-act="moderation-open"'))throw Error('Visitor can see the operator hide button');
 await openGameDetail(guestGame.id);
 if(!mainHtml().includes('data-form="guest-join"')||mainHtml().includes(participation.link))throw Error('Guest build was visible before consent');
 const submitForm=(form)=>handlers.submit({target:{closest:()=>form},preventDefault(){}});
@@ -147,3 +148,37 @@ await openGameDetail(guestGame.id);
 if(!mainHtml().includes('설문을 제출했습니다')||guestActions.join()!=='join,feedback,view')throw Error('Guest completion was not restored');
 disposeGuest();
 console.log('PASS opt-in guest consent, limited participation form, and survey completion restoration');
+
+let isOperator=false;
+const hideRequests=[];
+const moderationCloud={
+  ...cloud,user:{id:'moderation-user'},get canAdmin(){return isOperator;},
+  requireUser(){return true;},
+  async command(action,payload){
+    hideRequests.push([action,payload]);
+    return {tests:[{...memberGame,status:'hidden'},guestGame]};
+  }
+};
+location.hash='#tester';
+const disposeModeration=initialize({cloud:moderationCloud,initialState:{tests:[memberGame,guestGame]}});
+await openGameDetail(memberGame.id);
+await moderate('moderation-open',{id:memberGame.id,operation:'hide'});
+if(mainHtml().includes('data-act="moderation-open"')||mainHtml().includes('id="moderation-reason"')||hideRequests.length)throw Error('Ordinary member gained access to inline moderation');
+isOperator=true;
+await openGameDetail(memberGame.id);
+if(!/<div class="actions"><button [^>]*data-act="report-open"[^>]*>[^<]+<\/button><button [^>]*data-act="moderation-open"/.test(mainHtml()))throw Error('Operator hide button is not beside the report button');
+await moderate('moderation-open',{id:memberGame.id,operation:'hide'});
+if(!mainHtml().includes('id="moderation-reason"'))throw Error('Inline moderation reason field did not open');
+await moderate('moderation-cancel');
+if(mainHtml().includes('id="moderation-reason"')||hideRequests.length)throw Error('Cancelling inline moderation changed the game');
+await moderate('moderation-open',{id:memberGame.id,operation:'hide'});
+elements.set('#moderation-error',{textContent:''});
+elements.set('#moderation-reason',{value:'   ',focus(){}});
+await moderate('moderation-confirm',{id:memberGame.id});
+if(!elements.get('#moderation-error').textContent||hideRequests.length)throw Error('Inline moderation accepted a blank reason');
+elements.get('#moderation-reason').value=moderationReason;
+await moderate('moderation-confirm',{id:memberGame.id});
+if(JSON.stringify(hideRequests)!==JSON.stringify([['hide',{testId:memberGame.id,note:moderationReason}]]))throw Error('Inline moderation did not reuse the hide command with the supplied reason');
+if(!mainHtml().includes('게임 둘러보기')||mainHtml().includes(`data-act="open" data-id="${memberGame.id}"`))throw Error('Inline moderation did not return to the updated list');
+disposeModeration();
+console.log('PASS operator-only inline hide, cancel, required reason, command, and return to the updated list');
