@@ -25,6 +25,13 @@ export default {
   "목표를 참고해 80자 이내의 질문을 작성해 주세요.": "Use your objective to write a question of up to 80 characters.",
 
   "처리 사유 (운영자에게만 표시됩니다)": "Reason (visible to operators only)",
+  "숨김 사유 (개발자에게 알림으로 전송됩니다)": "Reason for hiding (sent to the developer in a notification)",
+  "게임 관리": "Manage games",
+  "숨길 게임 선택": "Select a game to hide",
+  "게임을 선택해 주세요": "Choose a game",
+  "공개 중인 게임이 없습니다.": "There are no published games.",
+  "운영자가 게임을 숨겼습니다": "A moderator hid your game",
+  "숨김 처리했습니다. 개발자 알림에서 사유를 확인할 수 있습니다.": "Game hidden. The developer can find the reason in their notifications.",
   "이 게임의 처리 내역": "View this game’s moderation history",
   "게임별 처리 내역": "Moderation history by game",
   "모든 게임": "All games",

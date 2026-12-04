@@ -9,6 +9,23 @@ for(const target of [document,window])target.addEventListener=(type,fn)=>{handle
 const dispose=initialize();
 for(const page of ['home','tester','developer','admin','guide']){location.hash='#'+page;handlers.hashchange();if(!elements.get('#main').innerHTML.length)throw Error('Empty '+page);console.log('PASS render '+page);}
 if(!elements.get('#main').innerHTML.includes('id="guide-title"')||!elements.get('#main').innerHTML.includes('개발자로 모집하기'))throw Error('Usage guide missing');
+location.hash='#admin';handlers.hashchange();
+const moderate=(act,fields={})=>handlers.click({target:{closest:s=>s==='[data-act]'?{dataset:{act,...fields}}:null}});
+await moderate('tab-a',{tab:'games'});
+if(!elements.get('#main').innerHTML.includes('<option value="t1"'))throw Error('Unreported game missing from operator controls');
+handlers.change({target:{id:'moderation-game-select',value:'t1'}});
+await moderate('moderation-open',{id:'t1',operation:'hide'});
+const moderationReason='<검토> 빌드 설명을 보완해 주세요.';
+elements.set('#moderation-reason',{value:moderationReason,focus(){}});
+await moderate('moderation-confirm',{id:'t1'});
+if(!elements.get('#main').innerHTML.includes('&lt;검토&gt;'))throw Error('Moderation history missing escaped reason');
+location.hash='#tester';handlers.hashchange();
+await moderate('tab-t',{tab:'alerts'});
+const moderationAlert=elements.get('#main').innerHTML.match(/data-act="open-notification" data-id="([^"]+)"[^>]*><b>운영자가 게임을 숨겼습니다/);
+if(!moderationAlert||!elements.get('#main').innerHTML.includes('&lt;검토&gt;'))throw Error('Developer notification is missing the reason');
+await moderate('open-notification',{id:moderationAlert[1]});
+if(!elements.get('#main').innerHTML.includes('수정하고 재공개 요청'))throw Error('Moderation notification did not open game management');
+console.log('PASS hide unreported game, show escaped private reason, and open game management');
 location.hash='#developer';handlers.hashchange();
 const openRequest={dataset:{section:'requests'}},restoredRequest={dataset:{section:'requests'},open:false};
 const openGame={dataset:{game:'t1'},open:true,querySelectorAll:()=>[openRequest]};
