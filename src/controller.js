@@ -120,6 +120,7 @@ function save(){if(cloud)throw new Error('서버 모드에서 로컬 변경은 �
 
 let S=migrateFeatures(cloud?initialState:load());
 let mediaHydrator=createMediaHydrator();
+let homeRecruitmentSample=null;
 const ui={guest:null,publishedGame:null,logGame:null,moderationGame:null,unresolvedBugGame:null,resultBuild:{},bugBuild:{},devFields:null,draftDirty:false,savedDrafts:[],draftStatus:'',draftDelete:null,draftReady:false,cancelApplication:null,feedbackDrafts:{},mediaDraft:null,bugMedia:[],saving:false,gallery:null,search:'',platform:'all',sort:'default',featured:null,page:'home',tTab:'mine',genre:'전체',detail:null,reporting:null,dTab:'mine',edit:null,draft:null,aTab:'reports',hiding:null};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -285,7 +286,7 @@ function filteredTests(list,genre=ui.genre){
  if(ui.sort==='new')result.reverse();
  return result;
 }
-function catalogTools(){return `<div class="catalog-tools"><form data-form="search" class="search-form"><label class="sr-only" for="game-search">게임 검색</label><input id="game-search" type="search" name="search" value="${esc(ui.search)}" placeholder="게임, 개발팀 검색" autocomplete="off"><button type="submit" aria-label="검색">⌕</button></form><div class="catalog-selects"><label class="sr-only" for="platform-filter">플랫폼</label><select id="platform-filter"><option value="all" ${ui.platform==='all'?'selected':''}>모든 플랫폼</option>${PLATFORMS.map(p=>`<option value="${p}" ${ui.platform===p?'selected':''}>${p}</option>`).join('')}</select><label class="sr-only" for="sort-filter">정렬</label><select id="sort-filter">${[['default','등록 순'],['new','최근 등록 순'],['short','짧은 플레이 시간 순'],['seats','남은 자리 많은 순']].map(([v,l])=>`<option value="${v}" ${ui.sort===v?'selected':''}>${l}</option>`).join('')}</select></div></div>`;}
+function catalogTools(){return `<div class="catalog-tools"><form data-form="search" class="search-form"><label class="sr-only" for="game-search">게임 검색</label><input id="game-search" type="search" name="search" value="${esc(ui.search)}" placeholder="게임, 개발팀 검색" autocomplete="off"><button type="submit" aria-label="검색">⌕</button></form><div class="catalog-selects"><label class="sr-only" for="platform-filter">플랫폼</label><select id="platform-filter"><option value="all" ${ui.platform==='all'?'selected':''}>모든 플랫폼</option>${PLATFORMS.map(p=>`<option value="${p}" ${ui.platform===p?'selected':''}>${p}</option>`).join('')}</select><label class="sr-only" for="sort-filter">정렬</label><select id="sort-filter">${[['default',ui.page==='home'?'기본 순서':'등록 순'],['new','최근 등록 순'],['short','짧은 플레이 시간 순'],['seats','남은 자리 많은 순']].map(([v,l])=>`<option value="${v}" ${ui.sort===v?'selected':''}>${l}</option>`).join('')}</select></div></div>`;}
 function homeGenresHtml(tests){const button=g=>`<button class="side-link ${ui.genre===g?'active':''}" type="button" data-act="catalog-genre" data-genre="${g}" aria-pressed="${ui.genre===g}">${g}<span>${tests.filter(t=>matchesGenre(t,g)).length}</span></button>`;return `<div class="home-genre-strip">${GENRES.slice(0,8).map(button).join('')}</div>`+`<details class="more-genres" ${[...GENRES.slice(8),OTHER_GENRE].includes(ui.genre)?'open':''}><summary>장르 더 보기</summary><div>${GENRES.slice(8).map(button).join('')}</div></details>${button(OTHER_GENRE)}`;}
 function workspace(side,body){
  return `<div class="store-layout">${side?`<aside class="store-sidebar">${side}</aside>`:''}<div class="store-content">${body}</div></div>`;
@@ -300,6 +301,19 @@ function featureQuestion(t){
 function catalogRow(t){
  return `<article class="catalog-row"><button class="row-cover" data-act="open" data-id="${t.id}" aria-label="${esc(t.title)} 테스트 살펴보기">${gameArt(t)}</button><button class="row-title" data-act="open" data-id="${t.id}" data-no-translate>${esc(t.title)}</button><div class="row-facts"><span>${gameGenreHtml(t)}</span><span>${esc(t.platform)}</span><span>${t.minutes}분</span></div>${slotsHtml(t)}${deadlineHtml(t)}${favoriteButton(t)}</article>`;
 }
+function homeRecruitmentList(games){
+ if(ui.sort!=='default'||games.length<=HOME_RECRUITMENT_LIMIT)return games.slice(0,HOME_RECRUITMENT_LIMIT);
+ const key=JSON.stringify(games.map(game=>game.id));
+ if(homeRecruitmentSample?.key!==key){
+   const order=games.map((_,index)=>index);
+   for(let index=0;index<HOME_RECRUITMENT_LIMIT;index++){
+     const picked=index+Math.floor(Math.random()*(order.length-index));
+     [order[index],order[picked]]=[order[picked],order[index]];
+   }
+   homeRecruitmentSample={key,positions:order.slice(0,HOME_RECRUITMENT_LIMIT)};
+ }
+ return homeRecruitmentSample.positions.map(index=>games[index]);
+}
 function renderHome(){
  const tests=S.tests.filter(t=>recruitmentOpen(t));
  const edition=homeEdition?.({
@@ -313,7 +327,7 @@ function renderHome(){
  ui.featured=featured?.id??null;
  const featuredChoices=tests.slice(0,4);
  if(featured&&!featuredChoices.includes(featured))featuredChoices[featuredChoices.length-1]=featured;
- const list=filteredTests(tests,homeGenres?ui.genre:'전체').slice(0,HOME_RECRUITMENT_LIMIT);
+ const list=homeRecruitmentList(filteredTests(tests,homeGenres?ui.genre:'전체'));
  const side=homeGenres?`<h2>게임 둘러보기</h2><button class="side-link ${ui.genre==='전체'?'active':''}" data-act="catalog-genre" data-genre="전체">전체 게임</button><button class="side-link" data-act="show-favorites">찜한 게임</button><h3>장르</h3>${homeGenresHtml(tests)}`:'';
  const resetFilters='<button class="text-link" data-act="clear-filters">필터 초기화</button>';
  const actions=homeGenres?resetFilters:`<div class="catalog-shortcuts"><a class="btn ghost" href="#tester" data-nav="tester" data-sub="open">더 많은 게임 보기</a><button class="btn ghost" type="button" data-act="show-favorites">찜한 게임</button>${resetFilters}</div>`;
@@ -789,7 +803,7 @@ function nav(page,sub,saved=false){
   ui.gallery=null;
   ui.publishedGame=null;
   ui.unresolvedBugGame=null;
-  if(page==='home'&&ui.page!=='home')ui.featured=null;
+  if(page==='home'&&ui.page!=='home'){ui.featured=null;homeRecruitmentSample=null;}
   ui.page=PAGES.includes(page)?page:'home';
   ui.detail=null;ui.reporting=null;ui.hiding=null;ui.edit=null;ui.draft=null;ui.devFields=null;ui.draftStatus='';
   if(ui.page==='tester')ui.tTab=sub||'mine';

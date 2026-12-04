@@ -355,6 +355,7 @@ export default {
   "모든 플랫폼": "All platforms",
   "정렬": "Sort by",
   "등록 순": "Registration order",
+  "기본 순서": "Default order",
   "최근 등록 순": "Newest first",
   "짧은 플레이 시간 순": "Shortest playtime",
   "남은 자리 많은 순": "Most seats available",

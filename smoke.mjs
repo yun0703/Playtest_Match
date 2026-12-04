@@ -91,22 +91,30 @@ try{
   Math.random=()=>0.99;
   disposeSpotlight=initialize({cloud,initialState:{tests},homeGenres:false});
   const spotlight=()=>elements.get('#main').innerHTML;
+  const homeIds=()=>[...spotlight().matchAll(/class="row-title" data-act="open" data-id="([^"]+)"/g)].map(match=>match[1]);
   if(!spotlight().includes('data-id="featured-7" aria-pressed="true"'))throw Error('The spotlight must include eligible games outside the first six');
-  if((spotlight().match(/class="catalog-row"/g)||[]).length!==6)throw Error('The home recruitment list must show six games');
+  const sampled=homeIds();
+  if(sampled.length!==6||new Set(sampled).size!==6||!sampled.includes('featured-7'))throw Error('The home list must sample six distinct games from all eligible games');
   const moreGames=spotlight().match(/href="#tester" data-nav="([^"]+)" data-sub="([^"]+)">더 많은 게임 보기<\/a>/);
   if(!moreGames)throw Error('The home list is missing its link to more games');
   Math.random=()=>0;
   await handlers.click({target:{closest:s=>s==='[data-act]'?{dataset:{act:'clear-filters'}}:null}});
   if(!spotlight().includes('data-id="featured-7" aria-pressed="true"'))throw Error('The spotlight changed during a filter update');
+  if(homeIds().join()!==sampled.join())throw Error('The home sample changed during a render with the same candidates');
+  const sortBy=value=>handlers.change({target:{id:'sort-filter',value,closest:()=>null}});
+  sortBy('new');
+  if(homeIds().join()!==eligibleGames.slice().reverse().slice(0,6).map(game=>game.id).join())throw Error('The home sample overrode an explicit sort');
+  sortBy('default');
   await handlers.click({target:{closest:s=>s==='[data-nav]'?{dataset:{nav:moreGames[1],sub:moreGames[2]}}:null},preventDefault(){}});
   if((spotlight().match(/class="card game-card"/g)||[]).length!==eligibleGames.length||!spotlight().includes('data-tab="open">모집 중'))throw Error('More games did not open the full recruiting list');
   location.hash='#home';handlers.hashchange();
   if(!spotlight().includes('data-id="featured-0" aria-pressed="true"'))throw Error('The spotlight was not selected again on return to Home');
+  if(homeIds().join()===sampled.join())throw Error('Home did not draw a new sample on return');
 }finally{
   Math.random=originalRandom;
   disposeSpotlight?.();
 }
-console.log('PASS randomized spotlight, six home listings, and navigation to all recruiting games');
+console.log('PASS randomized spotlight, stable six-game sample, explicit sorting, and navigation to all recruiting games');
 
 
 const guestGame={...eligibleGames[0],id:'guest-game',allowGuests:true};
