@@ -31,6 +31,18 @@ export function passwordValidation(password,confirmation,mismatch='새 비밀번
 }
 export function nicknameValidation(name){return typeof name==='string'&&name.trim().length>=1&&name.trim().length<=40&&!/[\u0000-\u001f\u007f]/.test(name)?'':'닉네임은 공백만 제외한 1~40자로 입력해 주세요.';}
 export const hasPasswordLogin=user=>(user?.identities||[]).some(identity=>identity.provider==='email');
+const AJOU_MESSAGES={
+ sent:'인증 코드를 보냈습니다. 아주대 메일함을 확인해 주세요.',
+ invalid_email:'@ajou.ac.kr 이메일 주소를 입력해 주세요.',
+ invalid_code:'인증 코드가 올바르지 않습니다.',
+ expired:'인증 코드가 만료되었습니다. 새 코드를 요청해 주세요.',
+ attempt_limit:'입력 횟수를 초과했습니다. 새 코드를 요청해 주세요.',
+ rate_limit:'인증 코드를 너무 자주 요청했습니다. 잠시 후 다시 시도해 주세요.',
+ already_linked:'이미 다른 계정에서 인증한 아주대 이메일입니다.',
+ sign_in:'로그인한 뒤 다시 시도해 주세요.',
+ unavailable:'인증 서비스를 이용할 수 없습니다. 잠시 후 다시 시도해 주세요.',
+};
+export function ajouVerificationMessage(status){return AJOU_MESSAGES[status]||AJOU_MESSAGES.unavailable;}
 export function accountTaskError(error){
  const allowed=[PASSWORD_GUIDANCE,'새 비밀번호가 일치하지 않습니다.','복구 링크를 다시 열거나 로그인해 주세요.','현재 비밀번호를 입력해 주세요.','계정이 변경되었습니다. 다시 시도해 주세요.','닉네임은 공백만 제외한 1~40자로 입력해 주세요.','올바른 이메일 주소를 입력해 주세요.','확인란에 탈퇴를 입력해 주세요.','탈퇴하려면 로그아웃 후 다시 로그인해 주세요. 최근 15분 이내 로그인이 필요합니다.','첨부파일을 모두 삭제하지 못했습니다. 탈퇴를 다시 시도해 주세요.'];
  return allowed.includes(error?.message)?error.message:'';
@@ -38,6 +50,14 @@ export function accountTaskError(error){
 export function createAccountService(client,origin){
  const checked=result=>{if(result.error)throw result.error;return result.data;};
  return {
+  async ajouVerification(action,fields={}){
+   const result=await client.functions.invoke('ajou-email',{body:{...fields,action}});
+   if(result.error){
+    if(result.error.context?.status===401)return 'sign_in';
+    return 'unavailable';
+   }
+   return result.data?.status;
+  },
   async recover(email){
    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw Error('올바른 이메일 주소를 입력해 주세요.');
    checked(await client.auth.resetPasswordForEmail(email,{redirectTo:new URL('/?account=recovery',origin).href}));

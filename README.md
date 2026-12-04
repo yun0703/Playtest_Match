@@ -60,6 +60,8 @@ npm run preview
 
 아이디 로그인을 배포할 때는 `202612040001_login_ids.sql`을 적용한 뒤 Supabase의 `login-by-id` Edge Function을 배포합니다. 아이디 로그인에 사용할 클라이언트 주소는 함수에서 허용합니다.
 
+계정 설정의 아주대 이메일 인증은 가입 이메일과 별개입니다. `202612040002_ajou_email.sql`을 적용하고 `ajou-email` Edge Function을 배포합니다. 발송에는 Edge Function Secrets의 `AJOU_SMTP_USER`(발신용 Gmail 주소)와 `AJOU_SMTP_PASSWORD`(Gmail 앱 비밀번호)가 필요합니다. 학교 인증은 게임 등록이나 운영 권한에 사용하지 않습니다.
+
 로그인 화면의 `계정 복구 · 비밀번호 찾기`는 Supabase의 PKCE 복구 메일을 요청합니다. 링크는 요청한 브라우저에서 열어야 하며, 실제 `PASSWORD_RECOVERY` 이벤트를 받은 세션에 새 비밀번호 화면을 표시합니다. 이메일 발송은 Supabase의 SMTP 설정이 필요합니다. 계정 존재 여부를 응답 문구로 노출하지 않습니다. 일반 비밀번호 변경은 기존 비밀번호를 먼저 재인증합니다. Google·네이버 전용 계정의 비밀번호는 해당 제공자에서 변경합니다.
 
 프로필 수정은 자신의 닉네임(1~40자)만 변경하며 소셜 프로필을 다시 불러와도 변경한 이름을 유지합니다. 신청 취소는 자신의 `waiting` / `applied`만 `cancelled`로 바꿉니다. 정원을 반환하고 빌드·설문 권한을 회수하며 재신청은 새 동의와 새 승인 과정을 거칩니다.

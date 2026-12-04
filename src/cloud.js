@@ -1,7 +1,7 @@
 import {createClient} from '@supabase/supabase-js';
 import {accountHtml,authErrorMessage,oauthRequest,SOCIAL_PROVIDERS,socialAvailabilityNote,signupHtml,signupValidation} from './account.js';
 import {accountDialogHtml} from './account-controls.js';
-import {createAccountService,accountTaskError,normalizeLoginId,signInByIdentifier} from './account-service.js';
+import {createAccountService,accountTaskError,ajouVerificationMessage,normalizeLoginId,signInByIdentifier} from './account-service.js';
 export function cloudConfiguration(env){const url=env.VITE_SUPABASE_URL||'',key=env.VITE_SUPABASE_PUBLISHABLE_KEY||'';if(!url&&!key)return null;if(!/^https:\/\/[^/]+\.supabase\.co$/.test(url)||!key||key.startsWith('sb_secret_'))throw new Error('Supabase 공개 연결 설정을 확인해 주세요.');return {url,key};}
 export async function createCloud(env){
  const config=cloudConfiguration(env);if(!config)return null;
@@ -72,12 +72,26 @@ export async function createCloud(env){
   mountAccount(onRefresh,{signupPage=false}={}){
    const root=document.getElementById('account-area'),loginRoot=signupPage?null:document.getElementById('login-area'),dialogRoot=document.createElement('div');document.body.append(dialogRoot);let disposed=false,manualAuth=false,refreshTimer,sentEmail='';
    const service=createAccountService(client,location.origin);
+   let ajouVerification='';
    let mode=viewer.pendingDeletion?'delete':recoverySession?'recovery':currentUrl.searchParams.get('account')==='recovery'?'recover':'',deletion=viewer.deletionPreview||null,taskMessage=currentUrl.searchParams.get('account')==='recovery'&&callbackError?authErrorMessage({code:'otp_expired'}):'';
    function taskStatus(message){taskMessage=message;const el=document.getElementById('account-task-status');if(el)el.textContent=message;}
    function status(message){authStatus=message;const el=document.getElementById('account-status');if(el)el.textContent=message;}
    function authButtons(selector){return [...root.querySelectorAll(selector),...(loginRoot?.querySelectorAll(selector)||[])];}
-   function render(){if(disposed)return;const open=loginRoot?.querySelector('.account-menu')?.open;root.innerHTML=signupPage?signupHtml(user,providers,authStatus,sentEmail):user?accountHtml(user,viewer,providers,authStatus):'';if(loginRoot){loginRoot.innerHTML=user?'':accountHtml(null,{},providers,authStatus);if(!user&&(open||authStatus||currentUrl.searchParams.get('account')==='login'))loginRoot.querySelector('.account-menu')?.setAttribute('open','');}dialogRoot.innerHTML=signupPage?'':accountDialogHtml(user,viewer,{mode,deletion,message:taskMessage});const dialog=document.getElementById('account-dialog');if(dialog){document.getElementById('settings').open=false;const login=loginRoot?.querySelector('.account-menu');if(login)login.open=false;dialog.showModal();dialog.addEventListener('cancel',event=>{event.preventDefault();if(!manualAuth){mode='';taskMessage='';render();}});}}
+   function render(){if(disposed)return;const open=loginRoot?.querySelector('.account-menu')?.open;root.innerHTML=signupPage?signupHtml(user,providers,authStatus,sentEmail):user?accountHtml(user,viewer,providers,authStatus):'';if(loginRoot){loginRoot.innerHTML=user?'':accountHtml(null,{},providers,authStatus);if(!user&&(open||authStatus||currentUrl.searchParams.get('account')==='login'))loginRoot.querySelector('.account-menu')?.setAttribute('open','');}dialogRoot.innerHTML=signupPage?'':accountDialogHtml(user,viewer,{mode,deletion,message:taskMessage,ajouVerification});const dialog=document.getElementById('account-dialog');if(dialog){document.getElementById('settings').open=false;const login=loginRoot?.querySelector('.account-menu');if(login)login.open=false;dialog.showModal();dialog.addEventListener('cancel',event=>{event.preventDefault();if(!manualAuth){mode='';taskMessage='';render();}});}}
    function busy(value){[...authButtons('[data-account-form] button,[data-account],[data-social]'),...dialogRoot.querySelectorAll('button')].forEach(button=>{button.disabled=value||Boolean(button.dataset.social&&!providers[button.dataset.social]);});}
+
+   async function verifyAjou(action,fields){
+    const identity=user?.id;
+    if(!identity)return;
+    const result=await service.ajouVerification(action,fields);
+    if(disposed||identity!==user?.id||mode!=='ajou-email')return;
+    if(action==='status'||result==='verified'){
+      ajouVerification=result;taskMessage='';render();
+    }else{
+      taskStatus(ajouVerificationMessage(result));
+      if(result==='sent')dialogRoot.querySelector('#ajou-code')?.focus();
+    }
+   }
 
    async function loadProviders(){
     try{const response=await fetch('/api/auth/providers',{cache:'no-store',signal:AbortSignal.timeout(8000)});if(!response.ok)throw new Error();const data=await response.json();providers={google:data.google===true,naver:data.naver===true,testMode:data.testMode!==false};}catch{providers={google:false,naver:false};}
@@ -89,6 +103,8 @@ export async function createCloud(env){
     const task=event.target.closest('[data-account-task]');
     if(task){event.preventDefault();if(manualAuth||!task.reportValidity())return;manualAuth=true;busy(true);taskStatus('처리 중입니다.');
      try{const data=Object.fromEntries(new FormData(task));
+      if(task.dataset.accountTask==='ajou-start')await verifyAjou('start',{email:data.email});
+      if(task.dataset.accountTask==='ajou-confirm')await verifyAjou('confirm',{code:data.code});
       if(task.dataset.accountTask==='recover'){await service.recover(String(data.email).trim());taskStatus('입력한 이메일로 복구 가능한 계정이 있으면 안내 메일을 보냅니다. 메일함과 스팸함을 확인해 주세요.');}
       if(task.dataset.accountTask==='profile'){api.adopt(await service.profile(data.nickname));await onRefresh(false);taskMessage='프로필을 저장했습니다.';render();}
       if(task.dataset.accountTask==='password'){const result=await service.password({...data,user,recovery:recoverySession});user=result.user;recoverySession=false;mode='settings';taskMessage='비밀번호를 저장했습니다.';const url=new URL(location.href);url.searchParams.delete('account');history.replaceState(null,'',url.pathname+url.search+url.hash);await onRefresh(false);render();}
@@ -111,6 +127,12 @@ export async function createCloud(env){
     if((!social&&!action)||manualAuth)return;
     if(action==='close-dialog'){mode='';taskMessage='';render();return;}
     if(action==='settings'||action==='recover'){mode=action;taskMessage='';render();return;}
+    if(action==='ajou-email'&&user){
+     manualAuth=true;mode='ajou-email';ajouVerification='loading';taskMessage='';render();busy(true);
+     try{await verifyAjou('status');}catch{ajouVerification='unavailable';render();}
+     finally{manualAuth=false;busy(false);}
+     return;
+    }
     if(action==='delete-preview'){manualAuth=true;busy(true);try{deletion=await service.deletionPreview();mode='delete';taskMessage='';render();}catch(error){taskStatus(accountTaskError(error)||authErrorMessage(error));}finally{manualAuth=false;busy(false);}return;}
     if(action==='reauthenticate'){manualAuth=true;busy(true);try{checked(await client.auth.reauthenticate());taskStatus('인증 코드를 보냈습니다. 이메일을 확인해 주세요.');}catch(error){taskStatus(authErrorMessage(error));}finally{manualAuth=false;busy(false);}return;}
     if(social){
